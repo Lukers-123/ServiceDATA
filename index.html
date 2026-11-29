@@ -31,9 +31,9 @@
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
 /* Statusleiste: fester dunkelblauer Streifen, damit iOS oben keinen grauen Verlauf über das Logo legt */
-html,body{background:#001734}
+html,body{background:var(--sbar,#001734)}
 #app{background:var(--bg);min-height:100vh;min-height:100dvh}
-.sbar{position:fixed;left:0;right:0;top:0;height:var(--st);background:#001734;z-index:40;pointer-events:none}
+.sbar{position:fixed;left:0;right:0;top:0;height:var(--st);background:var(--sbar,#001734);z-index:40;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--acc)}
@@ -339,8 +339,8 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
   color-scheme:light;
 }
 /* Statusleiste (Uhrzeit ist weiß): im hellen Design dunkler Streifen hinter der Statusleiste */
-:root[data-theme="hell"] .top{background:#001734 linear-gradient(#001734 0 var(--st),var(--top) var(--st));backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:var(--line)}
-:root[data-theme="hell"] #splash::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--st);background:#001734}
+:root[data-theme="hell"]{--sbar:#ffffff}
+:root[data-theme="hell"] .top{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:var(--line)}
 :root:is([data-theme="firma"],[data-theme="hell"]) .card,:root:is([data-theme="firma"],[data-theme="hell"]) .item,:root:is([data-theme="firma"],[data-theme="hell"]) .mcard{box-shadow:0 1px 2px rgba(0,23,52,.04),0 3px 12px rgba(0,23,52,.05)}
 :root:is([data-theme="firma"],[data-theme="hell"]) .warn{background:#fff6d6;border-color:#f3d77a}
 :root:is([data-theme="firma"],[data-theme="hell"]) .okbox{background:#e8f6e1;border-color:#b9e0a5}
@@ -375,7 +375,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.4';
+const VERSION = '3.5';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -607,7 +607,7 @@ const curTheme = () => document.documentElement.getAttribute('data-theme') || 'f
 function applyTheme(t) {
   if (!THEMES.some(x => x[0] === t)) t = 'firma';
   document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('servicedata.theme', t); } catch { }
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#001734';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'hell' ? '#ffffff' : '#001734';
   $$('[data-theme-set]').forEach(b => b.classList.toggle('on', b.dataset.themeSet === t));
 }
 const themeSegHTML = () => `<div class="theme-seg">${THEMES.map(([k, l, ic]) => `<button data-theme-set="${k}" class="${curTheme() === k ? 'on' : ''}">${ic}${l}</button>`).join('')}</div>`;
