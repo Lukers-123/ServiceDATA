@@ -383,7 +383,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.8';
+const VERSION = '3.9';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -1002,7 +1002,7 @@ function renderProgEdit(pid) {
   $('#app').innerHTML = head(e, null, `${jpc ? 'Jackpotcontroller' : 'Progressive'} ${i + 1} von ${list.length}`) + `<main>
     <div class="card" id="pTop">${jpc ? `<div class="f"><label>Modell</label><input class="inp" data-k="modell" autocomplete="off" spellcheck="false" enterkeyhint="next"></div>
       <div class="f"><label>Software</label><input class="inp" data-k="software" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>`
-      : `<div class="f"><label>Bezeichnung</label><input class="inp" data-k="name" autocomplete="off" placeholder="z. B. Xtension Link" enterkeyhint="next"></div>${withPreset ? `<div class="f"><label>Preset</label><input class="inp" data-k="preset" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. MJLA….xml" enterkeyhint="done"></div>` : ''}`}</div>
+      : `<div class="f"><label>Bezeichnung</label><input class="inp" data-k="name" autocomplete="off" placeholder="z. B. Paw Link" enterkeyhint="next"></div>${withPreset ? `<div class="f"><label>Preset</label><input class="inp" data-k="preset" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. MJLA….xml" enterkeyhint="done"></div>` : ''}`}</div>
     <div class="card"><h2>${jpc ? 'Angeschlossene Maschinen' : 'Geräte'}</h2><p class="hint" style="margin-top:-4px">Nach Gerätenummer antippen (wie bei den Maschinen).</p>
       ${d.geraete.length ? `<div class="numgrid">${d.geraete.map((g, n) => `<button class="numb ${p.maschinen.includes(g.id) ? 'on' : ''}" data-m="${esc(g.id)}"><b>${n + 1}</b><small>${esc(g.seriennummer || '–')}</small></button>`).join('')}</div>
       ${d.geraete.length > 1 ? `<button class="btn slim" id="pmAll" style="width:100%;margin-top:10px">${p.maschinen.length === d.geraete.length ? 'Keine' : 'Alle'} auswählen</button>` : ''}` : '<div class="hint">Noch keine Maschinen erfasst.</div>'}</div>
