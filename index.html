@@ -280,6 +280,12 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .lv-seg button.on{background:var(--cam);color:#001734}
 .lv.qr .lv-frame{left:9%;right:9%;height:auto;aspect-ratio:1/1;top:calc(var(--st) + 112px)}
 .lv.qr .lv-fields{display:none}
+.lv.ga .lv-frame{left:3%;right:3%;height:min(42vh,380px)}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.numb{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:12px;padding:8px 4px;min-width:0}
+.numb b{font-size:20px;line-height:1.1}.numb small{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.numb.on{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}.numb.on small{color:inherit;opacity:.75}
+.lvl{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
 .lv-top .ibtn.on{background:var(--cam);color:#001734}
 .lv-mbar{position:absolute;left:10px;right:10px;top:calc(var(--st) + 60px);display:flex;align-items:center;gap:4px;background:rgba(0,23,52,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;padding:4px}
 .lv-mbar .ibtn{width:40px;height:40px}
@@ -377,7 +383,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.7';
+const VERSION = '3.8';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -463,17 +469,34 @@ const LAENDER = { 'Deutschland': ['Baden-Württemberg', 'Bayern', 'Berlin', 'Bra
 const KATS = [
   { id: 'mii', label: 'MII', desc: 'Aktuelle Maske', ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="6" rx="1"/><path d="M8 15h8M8 18h5"/></svg>' },
   { id: 'magie', label: 'Magie', desc: 'Magie-Geräte, ohne Dongle', ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></svg>' },
-  { id: 'gamingarts', label: 'Gaming Arts', desc: 'Kommt bald', soon: true, ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>' },
+  { id: 'gamingarts', label: 'Gaming Arts', desc: 'MII-Geräte mit Gaming-Arts-Spielen', ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>' },
   { id: 'spintech', label: 'Spintech', desc: 'Kommt bald', soon: true, ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>' }];
 const katOf = d => (d && KATS.some(k => k.id === d.kategorie)) ? d.kategorie : 'mii';
 const katLabel = id => (KATS.find(k => k.id === id) || KATS[0]).label;
+// Gaming Arts nutzt dieselben Geräte wie MII; Magie hat Jackpotcontroller statt Progressives und keine Jurisdiction
+const katPlat = k => k === 'magie' ? 'magie' : 'mii';
+// Gaming-Arts-Spiele: Abkürzung (GGZ1) -> Name (Glory of Giza), gepflegt am PC im Produktkatalog
+const spielName = c => { c = String(c || '').trim().toUpperCase(); return c ? (S.stamm?.spiele || []).find(x => x.code === c)?.name || '' : ''; };
+const spielLabel = c => { c = String(c || '').trim(); if (!c) return ''; const n = spielName(c); return n ? `${n} (${c.toUpperCase()})` : c; };
+const spielCode = v => { v = String(v || '').trim(); if (!v) return ''; const x = (S.stamm?.spiele || []).find(s => s.code === v.toUpperCase() || s.name.toLowerCase() === v.toLowerCase()); return x ? x.code : v.toUpperCase(); };
+// Alte Einzel-Progressive (progressive/progLevels) wie am PC in die Liste progs übernehmen
+function normProgM(x) {
+  if (!x || Array.isArray(x.progs)) return x;
+  x.progs = x.progressive ? [{ id: 'prog-alt', name: '', preset: x.preset || '', levels: (x.progLevels || []).map((l, n) => ({ id: 'pl-' + n, level: l.level || '', start: l.start || '', aktuell: l.aktuell || '' })), maschinen: (x.geraete || []).map(g => g.id), notiz: x.progNotiz || '' }] : [];
+  return x;
+}
+function devNums(geraete, ids) {
+  const ns = (ids || []).map(id => (geraete || []).findIndex(g => g.id === id) + 1).filter(n => n > 0).sort((a, b) => a - b);
+  const out = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i + 1 ? `${ns[i]}–${ns[j]}` : j === i + 1 ? `${ns[i]}, ${ns[j]}` : String(ns[i])); i = j; }
+  return out.join(', ');
+}
 const pickKat = () => sheet(`<h3>Welche Installation?</h3><p class="hint" style="margin-top:-4px">Wähle die Kategorie. Du kannst sie später im Schritt Ort noch ändern.</p>
   <div class="ktiles">${KATS.map(k => `<button class="ktile" ${k.soon ? 'disabled' : `data-close="${k.id}"`}>${k.soon ? '<span class="soon">Coming soon</span>' : ''}${k.ic}<b>${esc(k.label)}</b><small>${esc(k.desc)}</small></button>`).join('')}</div>
   <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Abbrechen</button></div>`);
-const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], notizen: '', einstellungen: '' });
+const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '' });
 const newErf = (daten, basis) => ({ id: uid(), erstelltAm: new Date().toISOString(), geaendertAm: new Date().toISOString(), von: S.user, basisId: basis?.id || '', basisRev: basis?.rev || 0, basis: basis ? basisSnap(basis) : null, daten, fotos: [], gesendetAm: '', gesendetStand: '' });
-const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'notizen', 'einstellungen'];
-const pickDaten = b => { const x = {}; for (const k of DATEN_KEYS) if (b[k] !== undefined) x[k] = clone(b[k]); x.geraete = (x.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', seriennummer: g.seriennummer || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '', modell: g.modell || '', baujahr: g.baujahr || '', maschinenId: g.maschinenId || '' })); x.kontakte = (x.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })); return x; };
+const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen'];
+const pickDaten = b => { const x = {}; for (const k of DATEN_KEYS) if (b[k] !== undefined) x[k] = clone(b[k]); x.geraete = (x.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '', modell: g.modell || '', baujahr: g.baujahr || '', maschinenId: g.maschinenId || '' })); x.kontakte = (x.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })); return x; };
 const basisSnap = b => pickDaten(b);
 const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' + e.daten.bank : ''}` : 'Neue Installation';
 const sig = e => JSON.stringify([e.daten, e.fotos.map(f => [f.id, f.titel, f.geraetId])]);
@@ -624,6 +647,7 @@ async function route() {
   if (v === 'e' && id) {
     if (!S.cur || S.cur.id !== id) { S.cur = await erfGet(id); if (!S.cur) { location.hash = '#/'; return; } }
     if (sub === 'm') return renderMachine(sub2);
+    if (sub === 'p') return renderProgEdit(sub2);
     return renderErf(sub || 'ort');
   }
   await flushSave(); S.cur = null;
@@ -692,7 +716,7 @@ const basisById = id => (S.stamm?.installationen || []).find(z => z.id === id) |
 async function startFrom(x, keepStatus) {
   const open = (await erfAll()).find(e => e.basisId === x.id && erfState(e) !== 'gesendet');
   if (open) { S.cur = open; return go(`#/e/${open.id}/ort`); }
-  const d = Object.assign(blankDaten(), pickDaten(x));
+  normProgM(x); const d = Object.assign(blankDaten(), pickDaten(x));
   d.techniker = uniq([...(d.techniker || []), S.user]);
   if (!keepStatus && d.status === 'geplant') d.status = 'installiert';
   d.geraete = d.geraete.map(g => ({ ...g, id: g.id || uid(), gehaeuseName: '' }));
@@ -764,7 +788,7 @@ async function renderErf(step) {
       <div class="f"><label for="fBank">Bank-Nr.</label><input class="inp" id="fBank" data-k="bank" autocomplete="off" enterkeyhint="next"></div></div>
       <div class="row2"><div class="f"><label for="fDatum">Datum *</label><input class="inp" type="date" id="fDatum" data-k="datum"></div>
       <div class="f"><label for="fOrder">Order-Nr.</label><input class="inp" id="fOrder" data-k="orderNr" autocomplete="off" inputmode="text" enterkeyhint="done"></div></div>
-      <div class="f"><label for="fJur">Jurisdiction</label><input class="inp" id="fJur" data-k="jurisdiction" autocomplete="off" placeholder="wird auch aus dem Servicemenü-QR übernommen" enterkeyhint="next"></div>
+      ${katOf(d) === 'magie' ? '' : `<div class="f"><label for="fJur">Jurisdiction</label><input class="inp" id="fJur" data-k="jurisdiction" autocomplete="off" placeholder="${katOf(d) === 'gamingarts' ? 'wird auch aus dem Version-Info-Bildschirm übernommen' : 'wird auch aus dem Servicemenü-QR übernommen'}" enterkeyhint="next"></div>`}
       <div class="row2"><div class="f"><label for="fLand">Land</label><select class="inp" id="fLand" data-k="land"><option value=""></option>${Object.keys(LAENDER).map(l => `<option>${esc(l)}</option>`).join('')}${d.land && !LAENDER[d.land] ? `<option>${esc(d.land)}</option>` : ''}</select></div>
       <div class="f"><label for="fBl">Bundesland</label><select class="inp" id="fBl" data-k="bundesland">${blOpts(d.land, d.bundesland)}</select></div></div>
     </div>
@@ -775,7 +799,8 @@ async function renderErf(step) {
     body = d.geraete.length ? d.geraete.map((g, i) => machineCard(g, i)).join('') : `<div class="empty">Noch keine Maschinen erfasst.</div>`;
     body += `<button class="btn pri big" id="mLive" style="margin-top:6px">${IC.live} LiveView: Typenschilder lesen</button>
       <button class="btn big" id="mAdd" style="margin-top:10px">${IC.plus} Maschine von Hand hinzufügen</button>
-      <p class="hint" style="text-align:center;margin-top:10px">${d.geraete.length ? 'Tippe auf eine Maschine, um sie zu bearbeiten. ' : ''}In der LiveView liest die Kamera Gerät, Seriennummer und Software direkt vom Typenschild. Fotos machst du dabei mit dem runden Knopf.</p>`;
+      <p class="hint" style="text-align:center;margin-top:10px">${d.geraete.length ? 'Tippe auf eine Maschine, um sie zu bearbeiten. ' : ''}In der LiveView liest die Kamera Gerät, Seriennummer und ${katOf(d) === 'magie' ? 'die Software vom Datenbank-Etikett' : katOf(d) === 'gamingarts' ? 'Spiel und Version vom Version-Info-Bildschirm' : 'Software'}. Fotos machst du dabei mit dem runden Knopf.</p>`;
+    body += progSectionHTML(d);
   } else if (step === 'fotos') {
     body = `<div class="btns two"><button class="btn pri big" id="pCam">${IC.cam} Foto</button><button class="btn big" id="pLib">${IC.img} Mediathek</button></div>
       <div style="margin-top:14px">${e.fotos.length ? `<div class="pgrid">${e.fotos.map(f => `<button class="ph" data-pid="${f.id}"><img alt=""><span>${esc(f.titel || '')}</span></button>`).join('')}</div>` : `<div class="empty">Noch keine Fotos. Fotos von Maschinen (z. B. Typenschild) kannst du auch direkt bei der Maschine aufnehmen.</div>`}</div>`;
@@ -801,7 +826,7 @@ async function renderErf(step) {
       <div class="tgl"><span>Noch in Bearbeitung</span><label class="sw"><input type="checkbox" data-k="inBearbeitung"><span></span></label></div></div>
       <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon auf der Tastatur zum Diktieren"></textarea></div>
       <div class="f"><label>Einstellungen</label><textarea class="inp" data-k="einstellungen" placeholder="z. B. Denomination, Limits, Konfiguration"></textarea></div></div>
-      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd><dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd></dl>
+      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd></dl>
       <div style="margin-top:10px">${miss.length ? miss.map(m => `<div class="chk no">${IC.alert}${esc(m)}</div>`).join('') : `<div class="chk ok">${IC.check}Alles Wichtige ist erfasst</div>`}</div></div>
       ${st === 'wartet' ? `<div class="warn" style="background:rgba(120,170,255,.12);border-color:rgba(120,170,255,.4);color:var(--blue-t)">Wird automatisch gesendet, sobald das iPhone wieder Netz hat.</div>` : ''}
       ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
@@ -816,7 +841,7 @@ async function renderErf(step) {
   const main = $('main');
   if (step === 'ort') {
     bindInputs(main, d);
-    $$('#katSeg [data-k]').forEach(b => b.onclick = () => { if (b.disabled) return; d.kategorie = b.dataset.k; $$('#katSeg [data-k]').forEach(x => x.classList.toggle('on', x === b)); markDirty(); });
+    $$('#katSeg [data-k]').forEach(b => b.onclick = () => { if (b.disabled || d.kategorie === b.dataset.k) return; d.kategorie = b.dataset.k; markDirty(); renderErf('ort'); });
     $('#fOrt').addEventListener('change', () => applyLoc());
     $$('[data-loc]').forEach(b => b.onclick = () => { d.ort = b.dataset.loc; markDirty(); applyLoc(true); });
     $('#fLand').addEventListener('change', () => { d.bundesland = ''; $('#fBl').innerHTML = blOpts(d.land, ''); markDirty(); });
@@ -828,6 +853,7 @@ async function renderErf(step) {
     $$('[data-gi]').forEach(b => b.onclick = () => go(`#/e/${e.id}/m/${d.geraete[+b.dataset.gi].id}`));
     $('#mAdd').onclick = () => addMachine();
     $('#mLive').onclick = () => liveView();
+    wireProgSection(e);
     for (const el of $$('[data-thumb]')) { const p = prodById(el.dataset.thumb); if (p?.bild) el.innerHTML = `<img src="${p.bild}" alt="">`; }
   } else if (step === 'fotos') {
     $('#pCam').onclick = async () => addPhotos(await pickFiles('image/*', true, false));
@@ -863,7 +889,7 @@ function machineCard(g, i) {
   const name = prodName(g);
   const nPh = S.cur.fotos.filter(f => f.geraetId === g.id).length;
   return `<button class="mcard" data-gi="${i}"><span class="num">${i + 1}</span><span class="thumb" ${g.gehaeuseId ? `data-thumb="${esc(g.gehaeuseId)}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(name || 'Gehäuse nicht gewählt')}</div>
-    <div class="kv"><span>SN <b class="${g.seriennummer ? '' : 'miss'}">${esc(g.seriennummer || 'fehlt')}</b></span>${g.software ? `<span>SW <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}${nPh ? `<span>${nPh} Foto${nPh > 1 ? 's' : ''}</span>` : ''}</div></span><span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`;
+    <div class="kv"><span>SN <b class="${g.seriennummer ? '' : 'miss'}">${esc(g.seriennummer || 'fehlt')}</b></span>${g.spiel ? `<span>Spiel <b>${esc(spielLabel(g.spiel))}</b></span>` : ''}${g.software ? `<span>${katOf(S.cur?.daten) === 'gamingarts' ? 'Version' : 'SW'} <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}${nPh ? `<span>${nPh} Foto${nPh > 1 ? 's' : ''}</span>` : ''}</div></span><span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`;
 }
 async function addMachine(from) {
   const d = S.cur.daten; const prev = from || d.geraete[d.geraete.length - 1];
@@ -879,15 +905,17 @@ function renderMachine(gid) {
   const g = d.geraete[i]; const p = prodById(g.gehaeuseId);
   const sws = swList().filter(s => s !== g.software).slice(0, 8);
   const phs = e.fotos.filter(f => f.geraetId === g.id);
+  const kat = katOf(d), ga = kat === 'gamingarts'; const lv2 = LV_MODES[kat][1];
   $('#app').innerHTML = head(e, null, `Maschine ${i + 1} von ${d.geraete.length}`) + `<main>
     <button class="item" id="gPick" style="margin-bottom:12px"><span class="ic" style="width:64px;height:64px;background:#fff">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="lbl" style="margin:0">Gehäuse</div><div class="t1">${esc(prodName(g) || 'Antippen zum Auswählen')}</div>${p?.kategorie ? `<div class="t2">${esc(p.kategorie)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>
-    <div class="btns two" style="margin-bottom:12px"><button class="btn pri" id="gLive">${IC.live} LiveView</button><button class="btn" id="gQr">${IC.scan} Service-QR</button></div>
+    <div class="btns two" style="margin-bottom:12px"><button class="btn pri" id="gLive">${IC.live} LiveView</button><button class="btn" id="gQr">${lv2[0] === 'qr' ? IC.scan : IC.text} ${esc(lv2[1])}</button></div>
     ${g.maschinenId ? `<p class="hint" style="margin:-4px 0 12px">Servicemenü-QR gelesen. Der komplette QR-Text steht in den Einstellungen der Installation.</p>` : ''}
     <div class="card">
       <div class="f"><label for="gSn">Seriennummer</label><div class="withbtn"><input class="inp" id="gSn" data-k="seriennummer" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"><button class="scanbtn" data-scan="seriennummer" aria-label="Seriennummer scannen">${IC.scan}</button></div><div id="snWarn"></div></div>
       <div class="row2"><div class="f"><label for="gMo">Modell</label><input class="inp" id="gMo" data-k="modell" autocomplete="off" spellcheck="false" enterkeyhint="next"></div>
       <div class="f"><label for="gBj">Baujahr</label><input class="inp" id="gBj" data-k="baujahr" autocomplete="off" inputmode="numeric" placeholder="MM/JJJJ" enterkeyhint="next"></div></div>
-      <div class="f"><label for="gSw">Software</label><input class="inp" id="gSw" data-k="software" autocomplete="off" spellcheck="false" enterkeyhint="next">${sws.length ? `<div class="chips">${sws.map(s => `<button class="chip" data-sw="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>
+      ${ga ? `<div class="f"><label for="gSp">Spiel <span id="gSpN" style="font-weight:400;color:var(--muted)">${esc(spielName(g.spiel))}</span></label><input class="inp" id="gSp" data-k="spiel" list="spList" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Abkürzung, z. B. GGZ1" enterkeyhint="next"><datalist id="spList">${(S.stamm?.spiele || []).map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('')}</datalist></div>` : ''}
+      <div class="f"><label for="gSw">${ga ? 'Version' : 'Software'}</label><input class="inp" id="gSw" data-k="software" autocomplete="off" spellcheck="false" enterkeyhint="next" ${ga ? 'placeholder="z. B. GreatDane-c04f"' : kat === 'magie' ? 'placeholder="z. B. Spielbank 53 23-3 MSpace CC2"' : ''}>${sws.length ? `<div class="chips">${sws.map(s => `<button class="chip" data-sw="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>
       <div class="f" ${hasDongle(g) ? '' : 'style="display:none"'}><label for="gDg">Dongle</label><div class="withbtn"><input class="inp" id="gDg" data-k="dongle" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"><button class="scanbtn" data-scan="dongle" aria-label="Dongle scannen">${IC.scan}</button></div></div>
       <div class="f"><label for="gNo">Notiz</label><input class="inp" id="gNo" data-k="notiz" autocomplete="off" enterkeyhint="done"></div>
     </div>
@@ -903,7 +931,8 @@ function renderMachine(gid) {
   $('#gSn').addEventListener('input', chkSn); chkSn();
   $('#gPick').onclick = async () => { if (await pickProduct(g)) renderMachine(gid); };
   $('#gLive').onclick = () => liveView(g);
-  $('#gQr').onclick = () => liveView(g, 'qr');
+  $('#gQr').onclick = () => liveView(g, lv2[0]);
+  $('#gSp')?.addEventListener('change', () => { g.spiel = spielCode($('#gSp').value); $('#gSp').value = g.spiel; $('#gSpN').textContent = spielName(g.spiel); markDirty(); });
   for (const [id, key] of [['#gMo', 'Modell'], ['#gBj', 'Baujahr']]) $(id).addEventListener('change', () => { setNoteSeg(g, key, $(id).value.trim()); $('#gNo').value = g.notiz; markDirty(); });
   $$('[data-sw]').forEach(b => b.onclick = () => { g.software = b.dataset.sw; $('#gSw').value = g.software; markDirty(); });
   $$('[data-scan]').forEach(b => b.onclick = async () => {
@@ -921,7 +950,7 @@ function renderMachine(gid) {
   if (!g.gehaeuseId && !g.gehaeuseName && S.stamm?.produkte?.length && !g.seriennummer) setTimeout(() => { if (!LV && !$('.sheet-bg')) $('#gPick')?.click(); }, 50);
 }
 async function pickProduct(g) {
-  const kat = katOf(S.cur?.daten), all = S.stamm?.produkte || [];
+  const kat = katPlat(katOf(S.cur?.daten)), all = S.stamm?.produkte || [];
   const prods = all.some(p => p.plattform === kat) ? all.filter(p => (p.plattform || 'mii') === kat || p.id === g.gehaeuseId) : all;
   const cats = uniq(prods.map(p => p.kategorie));
   const res = await sheet(`<h3>Gehäuse wählen</h3>
@@ -945,9 +974,71 @@ async function pickProduct(g) {
 }
 
 
+/* ---------------- Progressives (MII, Gaming Arts) / Magie-Jackpotcontroller ---------------- */
+const progKind = d => katOf(d) === 'magie' ? 'jpc' : 'progs';
+const progTitle = (d, p, n) => progKind(d) === 'jpc' ? `Jackpotcontroller ${n + 1}${p.modell ? ' · ' + p.modell : ''}` : `Progressive ${n + 1}${p.name ? ' · ' + p.name : ''}`;
+function progSectionHTML(d) {
+  const k = progKind(d); const list = d[k] ||= [];
+  return `<div class="sec-t">${k === 'jpc' ? 'Magie-Jackpotcontroller' : 'Progressives'}</div>
+    ${list.map((p, n) => { const lv = (p.levels || []).filter(l => l.level || l.name || l.start || l.aktuell); return `<button class="item" data-pi="${n}"><span class="ic">${IC.live}</span><span class="tx"><div class="t1">${esc(progTitle(d, p, n))}</div><div class="t2">${esc([(p.maschinen || []).length ? 'Geräte ' + devNums(d.geraete, p.maschinen) : 'Noch keine Geräte zugeordnet', lv.length && lv.length + (k === 'jpc' ? ' Level' : lv.length === 1 ? ' Wert' : ' Werte'), k === 'progs' && p.preset && 'Preset ' + p.preset].filter(Boolean).join(' · '))}</div></span><span class="chev">${IC.chev}</span></button>`; }).join('')}
+    <button class="btn big" id="pAdd">${IC.plus} ${k === 'jpc' ? 'Jackpotcontroller' : 'Progressive'} hinzufügen</button>`;
+}
+function wireProgSection(e) {
+  const d = e.daten; const k = progKind(d); const list = d[k] ||= [];
+  $$('[data-pi]').forEach(b => b.onclick = () => go(`#/e/${e.id}/p/${list[+b.dataset.pi].id}`));
+  $('#pAdd').onclick = async () => {
+    const used = new Set(list.flatMap(x => x.maschinen || []));
+    const p = k === 'jpc' ? { id: uid(), plattform: 'magie', modell: '', software: '', maschinen: d.geraete.filter(g => !used.has(g.id)).map(g => g.id), levels: [{ id: uid(), name: '', start: '', aktuell: '' }], notiz: '' }
+      : { id: uid(), name: '', preset: '', levels: [{ id: uid(), level: '', start: '', aktuell: '' }], maschinen: d.geraete.filter(g => !used.has(g.id)).map(g => g.id), notiz: '' };
+    list.push(p); markDirty(); await flushSave(); go(`#/e/${e.id}/p/${p.id}`);
+  };
+}
+function renderProgEdit(pid) {
+  const e = S.cur; const d = e.daten; const k = progKind(d); const jpc = k === 'jpc';
+  const list = d[k] ||= []; const i = list.findIndex(x => x.id === pid);
+  if (i < 0) return go(`#/e/${e.id}/maschinen`);
+  const p = list[i]; p.levels ||= []; p.maschinen = (p.maschinen || []).filter(id => d.geraete.some(g => g.id === id));
+  const lk = jpc ? 'name' : 'level'; const withPreset = katOf(d) === 'mii';
+  $('#app').innerHTML = head(e, null, `${jpc ? 'Jackpotcontroller' : 'Progressive'} ${i + 1} von ${list.length}`) + `<main>
+    <div class="card" id="pTop">${jpc ? `<div class="f"><label>Modell</label><input class="inp" data-k="modell" autocomplete="off" spellcheck="false" enterkeyhint="next"></div>
+      <div class="f"><label>Software</label><input class="inp" data-k="software" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>`
+      : `<div class="f"><label>Bezeichnung</label><input class="inp" data-k="name" autocomplete="off" placeholder="z. B. Xtension Link" enterkeyhint="next"></div>${withPreset ? `<div class="f"><label>Preset</label><input class="inp" data-k="preset" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. MJLA….xml" enterkeyhint="done"></div>` : ''}`}</div>
+    <div class="card"><h2>${jpc ? 'Angeschlossene Maschinen' : 'Geräte'}</h2><p class="hint" style="margin-top:-4px">Nach Gerätenummer antippen (wie bei den Maschinen).</p>
+      ${d.geraete.length ? `<div class="numgrid">${d.geraete.map((g, n) => `<button class="numb ${p.maschinen.includes(g.id) ? 'on' : ''}" data-m="${esc(g.id)}"><b>${n + 1}</b><small>${esc(g.seriennummer || '–')}</small></button>`).join('')}</div>
+      ${d.geraete.length > 1 ? `<button class="btn slim" id="pmAll" style="width:100%;margin-top:10px">${p.maschinen.length === d.geraete.length ? 'Keine' : 'Alle'} auswählen</button>` : ''}` : '<div class="hint">Noch keine Maschinen erfasst.</div>'}</div>
+    <div class="card"><h2>${jpc ? 'Jackpot-Level' : 'Progressiv-Werte'}</h2>
+      ${p.levels.map((l, li) => `<div class="lvl" data-li="${li}"><div class="f"><label>Jackpotname</label><input class="inp" data-k="${lk}" autocomplete="off" placeholder="z. B. Grand" enterkeyhint="next"></div>
+        <div class="row2"><div class="f"><label>Startwert</label><input class="inp" data-k="start" autocomplete="off" inputmode="decimal" placeholder="500,00" enterkeyhint="next"></div><div class="f"><label>Eingestellt</label><input class="inp" data-k="aktuell" autocomplete="off" inputmode="decimal" placeholder="1.234,56" enterkeyhint="done"></div></div>
+        <button class="btn danger slim" data-rl="${li}" style="width:100%">${IC.trash} Entfernen</button></div>`).join('')}
+      <button class="btn" id="plAdd" style="width:100%">${IC.plus} ${jpc ? 'Level' : 'Progressivwert'} hinzufügen</button></div>
+    <div class="card" id="pNote"><div class="f"><label>Notiz</label><textarea class="inp" data-k="notiz" rows="3" placeholder="z. B. Anbindung, Besonderheiten"></textarea></div></div>
+    <button class="btn danger slim" id="pDel" style="width:100%;margin-top:8px">${IC.trash} ${jpc ? 'Jackpotcontroller' : 'Progressive'} entfernen</button>
+  </main>
+  <div class="bar"><button class="btn pri" id="pDone">Fertig</button></div>`;
+  wireHead(null);
+  bindInputs($('#pTop'), p); bindInputs($('#pNote'), p);
+  $$('.lvl').forEach(c => bindInputs(c, p.levels[+c.dataset.li]));
+  $$('[data-m]').forEach(b => b.onclick = () => { const id = b.dataset.m; p.maschinen = p.maschinen.includes(id) ? p.maschinen.filter(x => x !== id) : [...p.maschinen, id]; b.classList.toggle('on', p.maschinen.includes(id)); const a = $('#pmAll'); if (a) a.textContent = (p.maschinen.length === d.geraete.length ? 'Keine' : 'Alle') + ' auswählen'; markDirty(); });
+  $('#pmAll') && ($('#pmAll').onclick = () => { p.maschinen = p.maschinen.length === d.geraete.length ? [] : d.geraete.map(g => g.id); markDirty(); renderProgEdit(pid); });
+  $('#plAdd').onclick = () => { p.levels.push(jpc ? { id: uid(), name: '', start: '', aktuell: '' } : { id: uid(), level: '', start: '', aktuell: '' }); markDirty(); renderProgEdit(pid); const l = $$('.lvl').pop(); l?.scrollIntoView({ block: 'center' }); l?.querySelector('input')?.focus(); };
+  $$('[data-rl]').forEach(b => b.onclick = () => { p.levels.splice(+b.dataset.rl, 1); markDirty(); renderProgEdit(pid); });
+  $('#pDel').onclick = async () => {
+    if (!await confirmSheet(`${jpc ? 'Jackpotcontroller' : 'Progressive'} entfernen?`, 'Alle Angaben dazu werden aus dieser Erfassung entfernt.', 'Entfernen', true)) return;
+    list.splice(i, 1); markDirty(); await flushSave(); go(`#/e/${e.id}/maschinen`);
+  };
+  $('#pDone').onclick = async () => { await flushSave(); go(`#/e/${e.id}/maschinen`); };
+}
+function progViewHTML(x) {
+  const lvT = l => [l.start && 'Start ' + l.start, l.aktuell && 'Eingestellt ' + l.aktuell].filter(Boolean).join(' · ') || '–';
+  const card = (title, sub, levels, notiz) => `<div class="card"><h2>${esc(title)}</h2>${sub.length ? `<p class="hint" style="margin-top:-4px">${esc(sub.join(' · '))}</p>` : ''}${levels.length ? `<dl class="sum">${levels.map(([n, l]) => `<dt>${esc(n || 'Jackpot')}</dt><dd>${esc(lvT(l))}</dd>`).join('')}</dl>` : ''}${notiz ? `<p class="hint" style="white-space:pre-wrap">${esc(notiz)}</p>` : ''}</div>`;
+  const lv = (p, key) => (p.levels || []).filter(l => l[key] || l.start || l.aktuell).map(l => [l[key], l]);
+  return (x.progs || []).map((p, n) => card(`Progressive${x.progs.length > 1 ? ' ' + (n + 1) : ''}${p.name ? ' · ' + p.name : ''}`, [p.preset && 'Preset ' + p.preset, (p.maschinen || []).length && 'Geräte ' + devNums(x.geraete, p.maschinen)].filter(Boolean), lv(p, 'level'), p.notiz)).join('')
+    + (x.jpc || []).map((j, n) => card(`Jackpotcontroller${x.jpc.length > 1 ? ' ' + (n + 1) : ''}${j.modell ? ' · ' + j.modell : ''}`, [j.software && 'Software ' + j.software, (j.maschinen || []).length && 'Maschinen ' + devNums(x.geraete, j.maschinen)].filter(Boolean), lv(j, 'name'), j.notiz)).join('');
+}
+
 /* ---------------- Installationen abrufen (aus ServiceDATA) ---------------- */
 const instText = x => [x.ort, x.floor, x.bank && 'bank ' + x.bank, x.orderNr, x.land, x.bundesland, x.jurisdiction, x.notizen, x.einstellungen, x.stoerungText, ...(x.techniker || []),
-  ...(x.geraete || []).flatMap(g => [g.seriennummer, g.software, g.dongle, g.notiz, prodById(g.gehaeuseId)?.name || g.gehaeuseName]), ...(x.kontakte || []).flatMap(k => [k.name, k.rolle, k.telefon, k.email]),
+  ...(x.geraete || []).flatMap(g => [g.seriennummer, g.software, g.spiel, spielName(g.spiel), g.dongle, g.notiz, prodById(g.gehaeuseId)?.name || g.gehaeuseName]), ...(x.kontakte || []).flatMap(k => [k.name, k.rolle, k.telefon, k.email]),
   ...(x.zubehoer || []).flatMap(z => [z.name, z.seriennummer])].filter(Boolean).join(' ').toLowerCase();
 const snEq = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
 const ST_TAG = x => x.status === 'stoerung' ? '<span class="tag entwurf" style="background:rgba(255,107,107,.2);color:var(--red)">Störung</span>' : x.status === 'geplant' ? '<span class="tag geplant">Geplant</span>' : '<span class="tag gesendet">Installiert</span>';
@@ -982,6 +1073,7 @@ function renderInstalls() {
 async function renderInstall(id, hl) {
   const x = basisById(id);
   if (!x) { toast('Installation nicht gefunden', true); return go('#/i'); }
+  normProgM(x);
   const loc = [x.floor && 'Floor ' + x.floor, x.bundesland, x.land].filter(Boolean).join(' · ');
   const dt = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   const hlW = String(hl || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -993,9 +1085,9 @@ async function renderInstall(id, hl) {
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
     ${(x.geraete || []).map((g, i) => { const p = prodById(g.gehaeuseId); return `<div class="mcard" ${isHl(g) ? 'style="border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,204,0,.35)" data-hl' : ''}><span class="num">${i + 1}</span><span class="thumb">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="t1">${esc(p?.name || g.gehaeuseName || 'Gehäuse unbekannt')}</div>
-      <div class="kv"><span>SN <b>${esc(g.seriennummer || '–')}</b></span>${g.software ? `<span>SW <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}</div>${g.notiz ? `<div class="kv">${esc(g.notiz)}</div>` : ''}</span></div>`; }).join('') || '<div class="empty">Keine Maschinen</div>'}
+      <div class="kv"><span>SN <b>${esc(g.seriennummer || '–')}</b></span>${g.spiel ? `<span>Spiel <b>${esc(spielLabel(g.spiel))}</b></span>` : ''}${g.software ? `<span>${g.spiel || katOf(x) === 'gamingarts' ? 'Version' : 'SW'} <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}</div>${g.notiz ? `<div class="kv">${esc(g.notiz)}</div>` : ''}</span></div>`; }).join('') || '<div class="empty">Keine Maschinen</div>'}
     ${(x.zubehoer || []).length ? `<div class="card"><h2>LED / Zubehör</h2>${x.zubehoer.map(z => `<div class="chk ok" style="padding:4px 0">${IC.check}${esc((z.anzahl > 1 ? z.anzahl + '× ' : '') + (z.name || 'Produkt'))}${z.seriennummer ? ' · SN ' + esc(z.seriennummer) : ''}</div>`).join('')}</div>` : ''}
-    ${x.progressive && (x.progLevels || []).length ? `<div class="card"><h2>Progressive</h2><dl class="sum">${x.progLevels.map(l => `<dt>${esc(l.level || 'Jackpot')}</dt><dd>${esc([l.start && 'Start ' + l.start, l.aktuell && 'Eingestellt ' + l.aktuell].filter(Boolean).join(' · ') || '–')}</dd>`).join('')}</dl>${x.progNotiz ? `<p class="hint" style="white-space:pre-wrap">${esc(x.progNotiz)}</p>` : ''}</div>` : ''}
+    ${progViewHTML(x)}
     ${(x.kontakte || []).length ? `<div class="sec-t">Ansprechpartner</div>${x.kontakte.map(k => `<div class="card" style="padding:12px 14px"><div style="font-weight:700">${esc(k.name || '–')}</div>${k.rolle ? `<div class="hint">${esc(k.rolle)}</div>` : ''}
       <div class="btns two" style="margin-top:10px">${k.telefon ? `<a class="btn slim" href="tel:${esc(k.telefon.replace(/[^\d+]/g, ''))}">${IC.phone} Anrufen</a>` : ''}${k.email ? `<a class="btn slim" href="mailto:${esc(k.email)}">${IC.mail} E-Mail</a>` : ''}</div>${k.telefon ? `<div class="hint" style="margin-top:6px">${esc(k.telefon)}${k.email ? ' · ' + esc(k.email) : ''}</div>` : ''}</div>`).join('')}` : ''}
     ${x.notizen ? `<div class="card"><h2>Notizen</h2><div style="white-space:pre-wrap">${esc(x.notizen)}</div></div>` : ''}
@@ -1173,7 +1265,39 @@ const LV_LABELS = [
   ['software', /(?:software(?:[\s.\-]*(?:version|stand|vers)\b\.?)?|\bsw\b(?:[\s.\-]*(?:version|stand|vers)\b\.?)?|firmware|programm(?:version)?)/gi],
   ['produkt', /(?:\bproduct\b|\bprodukt\b|\btyp(?:e)?\b|ger(?:ä|a)tetyp|bezeichnung)/gi],
 ];
-const LV_NAMES = { gehaeuse: 'Gerät', seriennummer: 'Seriennummer', modell: 'Modell', baujahr: 'Baujahr', software: 'Software', dongle: 'Dongle' };
+const LV_NAMES = { gehaeuse: 'Gerät', seriennummer: 'Seriennummer', modell: 'Modell', baujahr: 'Baujahr', software: 'Software', dongle: 'Dongle', spiel: 'Spiel', jurisdiction: 'Jurisdiction' };
+// Zweiter LiveView-Modus je Kategorie: MII Servicemenü-QR, Magie Datenbank-Etikett, Gaming Arts Version-Info-Bildschirm
+const LV_MODES = { mii: [['ocr', 'Typenschild'], ['qr', 'Service-QR']], magie: [['ocr', 'Typenschild'], ['db', 'Datenbank']], gamingarts: [['ocr', 'Typenschild'], ['ga', 'Version Info']], spintech: [['ocr', 'Typenschild'], ['qr', 'Service-QR']] };
+function dbParse(lines) {
+  // Magie-Datenbank: "Spielbank 53 GH Auswahl M-Box 23-3 Mast MSpace 40" + "CC2" -> "Spielbank 53 23-3 MSpace CC2"
+  const rows = lines.map(l => lvClean(l).replace(/\s{2,}/g, ' ').trim()).filter(Boolean);
+  const cc = (rows.join(' ').match(/\bCC\s?(\d{1,2})\b/i) || [])[1];
+  let best = ''; for (const r of rows) if ((/\b\d{2}\s?-\s?\d{1,2}\b/.test(r) || /space\b/i.test(r)) && /[A-Za-zÄÖÜäöü]{4,}/.test(r) && r.length > best.length) best = r;
+  if (!best) return '';
+  // Zusammengeklebte Wörter trennen (53GH, 233Mast, AuswhM-Box)
+  best = best.replace(/(m-?box)/ig, ' $1 ').replace(/(\d)([A-Za-z]{2,})/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
+  const toks = best.replace(/\b(\d{2})\s?-\s?(\d{1,2})\b/, '$1-$2').split(' ').filter(Boolean); const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (/^(gh|ausw\w*|m-?box|mast)$/i.test(t) || /^cc\d+$/i.test(t)) continue;
+    if (/^\d+$/.test(t) && i > 0 && /space$/i.test(toks[i - 1])) continue;
+    out.push(t);
+  }
+  if (cc) out.push('CC' + cc);
+  return out.join(' ').slice(0, 80);
+}
+function gaParse(lines) {
+  // Gaming Arts "Version Info": oben Version (GreatDane-c04f) und "Jurisdiction: …", unter Games das Spiel (GGZ1, Datei G-GGZ1-X001-….iso)
+  const f = {}; const all = lines.join('\n');
+  const ju = all.match(/jur[il1]sd[il1]ct[il1]on\s*[:;.]?\s*([^\n]+)/i); if (ju) { const v = lvClean(ju[1].split(/\s{3,}/)[0]); if (v.length >= 3) f.jurisdiction = v.slice(0, 60); }
+  const iso = all.match(/\bG[-_ ]([A-Z0-9]{3,6})[-_ ]X\d/i);
+  if (iso) f.spiel = iso[1].toUpperCase();
+  else { const gi = lines.findIndex(l => /\bgames\b/i.test(l)); for (const l of gi >= 0 ? lines.slice(gi + 1, gi + 4) : []) { const m = l.match(/(?:^|\s)([A-Z]{2,4}\d{1,2})(?=\s|$)/); if (m) { f.spiel = m[1]; break; } } }
+  // Version wie "GreatDane-c04f" (steht oben und noch einmal bei Platform › Source)
+  const vs = [...all.matchAll(/\b([A-Z][A-Za-z]{3,}(?: ?[A-Za-z]{2,})?-[0-9a-zA-Z]{3,6})\b/g)].map(m => m[1].replace(/ /g, '')).filter(x => !/^(GLI|OS|ISO)-/i.test(x));
+  if (vs.length) { const hex = vs.find(x => /-[0-9a-f]{3,6}$/.test(x)); f.software = hex || vs[0]; }
+  return f;
+}
 const lvClean = v => String(v || '').replace(/^[\s:;.,\/\\|\-–_=>»\[\](){}]+/, '').replace(/[\s:;,|_=<«\[\](){}]+$/, '').replace(/[\[\]|]/g, ' ').replace(/\s{2,}/g, ' ').trim();
 function lvCode(v) {
   // Seriennummer/Dongle: der erste "Code"-Teil, typische Verwechslungen bei Ziffern-lastigen Codes korrigieren
@@ -1295,7 +1419,7 @@ async function liveView(startG, mode = 'ocr') {
   if (!g || (g.seriennummer && !startG)) g = newMachine(g);
   const el = document.createElement('div'); el.className = 'lv';
   el.innerHTML = `<video playsinline muted autoplay></video><div class="lv-flash"></div>
-    <div class="lv-top"><button class="ibtn" id="lvX" aria-label="Schließen">${IC.close}</button><div class="lv-seg" id="lvSeg"><button data-mode="ocr">Typenschild</button><button data-mode="qr">Service-QR</button></div><button class="ibtn hidden" id="lvTorch" aria-label="Licht">${IC.light}</button><button class="ibtn" id="lvTxt" aria-label="Gelesener Text">${IC.text}</button></div>
+    <div class="lv-top"><button class="ibtn" id="lvX" aria-label="Schließen">${IC.close}</button><div class="lv-seg" id="lvSeg">${LV_MODES[katOf(d)].map(([m, l]) => `<button data-mode="${m}">${esc(l)}</button>`).join('')}</div><button class="ibtn hidden" id="lvTorch" aria-label="Licht">${IC.light}</button><button class="ibtn" id="lvTxt" aria-label="Gelesener Text">${IC.text}</button></div>
     <div class="lv-mbar"><button class="ibtn" id="lvPrev" aria-label="Vorherige Maschine">${IC.back}</button><div class="lv-mt" id="lvMt"></div><button class="ibtn" id="lvNext" aria-label="Nächste Maschine">${IC.chev}</button><button class="lv-new" id="lvNew">${IC.plus} Neu</button></div>
     <div class="lv-frame" id="lvFrame"><span class="lv-st" id="lvSt">Kamera wird gestartet …</span></div>
     <div class="lv-bot"><div id="lvAsk"></div><div class="lv-fields" id="lvF"></div>
@@ -1318,10 +1442,14 @@ async function liveView(startG, mode = 'ocr') {
     let best = null; for (const o of m.values()) if (!best || o.n > best.n || (o.n === best.n && o.t > best.t)) best = o;
     return best;
   }
-  const curVal = (g, k) => k === 'gehaeuse' ? prodName(g) : (g[k] || '');
+  const kat = katOf(d);
+  const curVal = (g, k) => k === 'gehaeuse' ? prodName(g) : k === 'jurisdiction' ? (d.jurisdiction || '') : k === 'spiel' ? spielLabel(g.spiel) : (g[k] || '');
+  const lvName = k => k === 'software' && kat === 'gamingarts' ? 'Version' : LV_NAMES[k];
   function apply(k, val, silent) {
     const g = L.g;
     if (k === 'gehaeuse') { const p = prodById(val); if (p) { g.gehaeuseId = p.id; g.gehaeuseName = p.name; if (!hasDongle(g)) g.dongle = ''; } else { g.gehaeuseId = ''; g.gehaeuseName = val; } }
+    else if (k === 'jurisdiction') d.jurisdiction = val;
+    else if (k === 'spiel') g.spiel = spielCode(val);
     else g[k] = val;
     if (k === 'modell') setNoteSeg(g, 'Modell', val); if (k === 'baujahr') setNoteSeg(g, 'Baujahr', val);
     L.copied.delete(g.id + ':' + k);
@@ -1333,11 +1461,12 @@ async function liveView(startG, mode = 'ocr') {
     const g = L.g; const i = idx();
     $('#lvMt', el).innerHTML = `<small>Maschine ${i + 1} von ${d.geraete.length}</small><b>${esc([prodName(g) || 'Gerät noch unbekannt', g.seriennummer && 'SN ' + g.seriennummer].filter(Boolean).join(' · '))}</b>`;
     $('#lvPrev', el).disabled = i <= 0; $('#lvNext', el).disabled = i >= d.geraete.length - 1;
-    const keys = ['gehaeuse', 'seriennummer', 'modell', 'baujahr', 'software', ...(hasDongle(g) && (g.dongle || cand('dongle')) ? ['dongle'] : [])];
+    const keys = L.mode === 'db' ? ['seriennummer', 'software'] : L.mode === 'ga' ? ['seriennummer', 'spiel', 'software', 'jurisdiction']
+      : ['gehaeuse', 'seriennummer', 'modell', 'baujahr', ...(kat === 'gamingarts' && g.spiel ? ['spiel'] : []), 'software', ...(hasDongle(g) && (g.dongle || cand('dongle')) ? ['dongle'] : [])];
     $('#lvF', el).innerHTML = keys.map(k => {
-      const cur = curVal(g, k); const c = cand(k); const cv = c && (k === 'gehaeuse' ? (prodById(c.v)?.name || c.v) : c.v);
+      const cur = curVal(g, k); const c = cand(k); const cv = c && (k === 'gehaeuse' ? (prodById(c.v)?.name || c.v) : k === 'spiel' ? spielLabel(c.v) : c.v);
       const diff = c && cv && String(cv).toUpperCase() !== String(cur || '').toUpperCase();
-      return `<div class="lv-row ${cur ? 'ok' : ''}" data-lvk="${k}"><span class="lv-k">${LV_NAMES[k]}</span><span class="lv-v">${cur ? esc(cur) : `<i>${k === 'software' ? 'aus Servicemenü-QR' : 'noch nicht gelesen'}</i>`}</span>${diff ? `<button class="lv-c" data-lvc="${k}" title="Übernehmen">${esc(cv)}<em>${IC.check}</em></button>` : cur ? `<span class="lv-ok">${IC.check}</span>` : ''}</div>`;
+      return `<div class="lv-row ${cur ? 'ok' : ''}" data-lvk="${k}"><span class="lv-k">${lvName(k)}</span><span class="lv-v">${cur ? esc(cur) : `<i>${k === 'software' && L.mode === 'ocr' ? (kat === 'magie' ? 'aus Datenbank-Etikett' : kat === 'gamingarts' ? 'aus Version Info' : 'aus Servicemenü-QR') : 'noch nicht gelesen'}</i>`}</span>${diff ? `<button class="lv-c" data-lvc="${k}" title="Übernehmen">${esc(cv)}<em>${IC.check}</em></button>` : cur ? `<span class="lv-ok">${IC.check}</span>` : ''}</div>`;
     }).join('');
     $$('[data-lvc]', el).forEach(b => b.onclick = () => { const k = b.dataset.lvc; const c = cand(k); if (!c) return; if (k === 'seriennummer') return snDecide(c.v, true); apply(k, c.v); });
     $$('[data-lvk]', el).forEach(r => r.querySelector('.lv-v').onclick = () => editField(r.dataset.lvk));
@@ -1365,7 +1494,7 @@ async function liveView(startG, mode = 'ocr') {
     const g = L.g;
     if (k === 'gehaeuse') { L.pause = true; const ok = await pickProduct(g); L.pause = false; if (ok) { L.copied.delete(g.id + ':gehaeuse'); draw(); } return; }
     L.pause = true;
-    const val = await sheet(`<h3>${LV_NAMES[k]}</h3><div class="f"><input class="inp" id="lvIn" value="${esc(g[k] || '')}" autocomplete="off" spellcheck="false" ${k === 'seriennummer' || k === 'dongle' ? 'autocapitalize="characters"' : ''} enterkeyhint="done"></div><button class="btn pri big" id="lvInOk">Übernehmen</button>`, (sh, close) => {
+    const val = await sheet(`<h3>${lvName(k)}</h3><div class="f"><input class="inp" id="lvIn" value="${esc(k === 'jurisdiction' ? d.jurisdiction || '' : g[k] || '')}" autocomplete="off" spellcheck="false" ${k === 'seriennummer' || k === 'dongle' ? 'autocapitalize="characters"' : ''} enterkeyhint="done"></div><button class="btn pri big" id="lvInOk">Übernehmen</button>`, (sh, close) => {
       const i = $('#lvIn', sh); setTimeout(() => i.focus(), 250);
       const ok = () => close('v:' + i.value.trim()); $('#lvInOk', sh).onclick = ok; i.onkeydown = ev => { if (ev.key === 'Enter') ok(); };
     });
@@ -1405,6 +1534,20 @@ async function liveView(startG, mode = 'ocr') {
     st(got ? 'Typenschild erkannt' : lines.length ? 'Text gefunden – näher ran oder gerader halten' : 'Typenschild oder Servicemenü-QR in den Rahmen halten');
     draw();
   }
+  function onText(items) {
+    // Magie-Datenbank bzw. Gaming-Arts-Version-Info
+    const lines = lvRows(items); if (lines.length) L.lines = lines;
+    const f = L.mode === 'db' ? { software: dbParse(lines) } : gaParse(lines);
+    const g = L.g; let got = 0;
+    for (const k of ['spiel', 'software', 'jurisdiction']) {
+      if (!f[k]) continue; got++; const n = vote(k, f[k]);
+      const cur = k === 'jurisdiction' ? d.jurisdiction : g[k];
+      if (n >= 2 && cand(k)?.v === f[k] && (!cur || L.copied.has(g.id + ':' + k)) && String(cur || '').toUpperCase() !== String(f[k]).toUpperCase()) { apply(k, f[k]); if (k !== 'jurisdiction') sunFun('hop'); }
+    }
+    $('#lvFrame', el)?.classList.toggle('hit', got > 0);
+    st(got ? (L.mode === 'db' ? 'Datenbank-Etikett erkannt' : 'Version Info erkannt') : lines.length ? 'Text gefunden – näher ran oder gerader halten' : (L.mode === 'db' ? 'Etikett der Datenbank in den Rahmen halten' : 'Obere Zeile (Version, Jurisdiction), dann Zeile „Games“ in den Rahmen halten'));
+    draw();
+  }
   function onQR(t) {
     const q = sdQR(t); if (!q) return false;
     const key = L.g.id + '|' + t; if (L.qrSeen.has(key)) return true; L.qrSeen.add(key);
@@ -1417,10 +1560,11 @@ async function liveView(startG, mode = 'ocr') {
 
   // Bedienung
   const setMode = m => {
-    L.mode = m; el.classList.toggle('qr', m === 'qr'); L.qn = 0;
+    L.mode = m; el.classList.toggle('qr', m === 'qr'); el.classList.toggle('ga', m === 'ga'); L.qn = 0; L.votes = {};
     $$('#lvSeg [data-mode]', el).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     $('#lvFrame', el)?.classList.remove('hit', 'busy');
-    st(m === 'qr' ? 'QR-Code möglichst groß in den Rahmen halten' : (L.ocrReady ? 'Typenschild in den Rahmen halten' : 'Texterkennung wird geladen …'));
+    st(m === 'qr' ? 'QR-Code möglichst groß in den Rahmen halten' : !L.ocrReady ? 'Texterkennung wird geladen …' : m === 'db' ? 'Etikett der Datenbank in den Rahmen halten' : m === 'ga' ? 'Obere Zeile (Version, Jurisdiction), dann Zeile „Games“ in den Rahmen halten' : 'Typenschild in den Rahmen halten');
+    draw();
   };
   L.setMode = setMode;
   $$('#lvSeg [data-mode]', el).forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -1431,13 +1575,13 @@ async function liveView(startG, mode = 'ocr') {
   $('#lvTxt', el).onclick = async () => {
     L.pause = true;
     const ls = L.lines.slice(0, 30);
-    const r = await sheet(`<h3>Gelesener Text</h3>${ls.length ? `<p class="hint" style="margin-top:-6px">Zeile antippen und zuordnen, falls etwas nicht automatisch erkannt wurde.</p><div class="lv-lines">${ls.map((l, i) => `<button class="item" data-li="${i}"><span class="tx"><div class="t1" style="font-family:ui-monospace,Menlo,monospace;font-size:15px">${esc(l)}</div></span></button>`).join('')}</div>` : `<p class="hint">Noch kein Text gelesen. Halte das Typenschild in den gelben Rahmen.</p>`}<button class="btn" id="lvQr" style="width:100%;margin-top:10px">${IC.scan} Servicemenü-QR scannen</button><button class="btn" data-close="" style="width:100%;margin-top:10px">Schließen</button>`,
-      (sh, close) => { $$('[data-li]', sh).forEach(b => b.onclick = () => close('l:' + b.dataset.li)); $('#lvQr', sh).onclick = () => close('qr'); });
+    const r = await sheet(`<h3>Gelesener Text</h3>${ls.length ? `<p class="hint" style="margin-top:-6px">Zeile antippen und zuordnen, falls etwas nicht automatisch erkannt wurde.</p><div class="lv-lines">${ls.map((l, i) => `<button class="item" data-li="${i}"><span class="tx"><div class="t1" style="font-family:ui-monospace,Menlo,monospace;font-size:15px">${esc(l)}</div></span></button>`).join('')}</div>` : `<p class="hint">Noch kein Text gelesen. Halte das Typenschild in den gelben Rahmen.</p>`}${kat === 'mii' ? `<button class="btn" id="lvQr" style="width:100%;margin-top:10px">${IC.scan} Servicemenü-QR scannen</button>` : ''}<button class="btn" data-close="" style="width:100%;margin-top:10px">Schließen</button>`,
+      (sh, close) => { $$('[data-li]', sh).forEach(b => b.onclick = () => close('l:' + b.dataset.li)); $('#lvQr', sh) && ($('#lvQr', sh).onclick = () => close('qr')); });
     if (r === 'qr') setMode('qr');
     if (r?.startsWith('l:')) {
       const line = ls[+r.slice(2)];
       const k = await sheet(`<h3>Zuordnen</h3><div class="res" style="background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px;font-family:ui-monospace,Menlo,monospace">${esc(line)}</div>
-        <div class="btns">${['seriennummer', 'gehaeuse', 'modell', 'baujahr', 'software', ...(hasDongle(L.g) ? ['dongle'] : []), 'notiz'].map(k => `<button class="btn" data-close="${k}">als ${k === 'notiz' ? 'Notiz' : LV_NAMES[k]}</button>`).join('')}<button class="btn" data-close="">Abbrechen</button></div>`);
+        <div class="btns">${['seriennummer', 'gehaeuse', 'modell', 'baujahr', ...(kat === 'gamingarts' ? ['spiel'] : []), 'software', ...(hasDongle(L.g) ? ['dongle'] : []), ...(kat === 'magie' ? [] : ['jurisdiction']), 'notiz'].map(k => `<button class="btn" data-close="${k}">als ${k === 'notiz' ? 'Notiz' : lvName(k)}</button>`).join('')}<button class="btn" data-close="">Abbrechen</button></div>`);
       if (k) {
         const raw = lvLabel(line)?.[1] || line; let val = lvClean(raw.split(/\s{3,}/).filter(Boolean)[0] || raw) || lvClean(line);
         if (k === 'seriennummer' || k === 'dongle') val = lvCode(val) || val.toUpperCase();
@@ -1486,15 +1630,15 @@ async function liveView(startG, mode = 'ocr') {
   let o = null;
   st('Texterkennung wird geladen …');
   setMode(mode);
-  ocrEngine(p => { if (L.mode === 'ocr') st(`Texterkennung wird geladen … ${Math.round(p * 100)} %`); }).then(x => { o = x; L.ocrReady = true; if (LV === L && L.mode === 'ocr') st('Typenschild in den Rahmen halten'); })
-    .catch(err => { console.warn(err); if (LV === L && L.mode === 'ocr') st(navigator.onLine ? 'Texterkennung konnte nicht geladen werden' : 'Texterkennung einmal mit Internet laden (Einstellungen)'); });
+  ocrEngine(p => { if (L.mode !== 'qr') st(`Texterkennung wird geladen … ${Math.round(p * 100)} %`); }).then(x => { o = x; L.ocrReady = true; if (LV === L && L.mode !== 'qr') setMode(L.mode); })
+    .catch(err => { console.warn(err); if (LV === L && L.mode !== 'qr') st(navigator.onLine ? 'Texterkennung konnte nicht geladen werden' : 'Texterkennung einmal mit Internet laden (Einstellungen)'); });
   const cv = document.createElement('canvas'); const cx = cv.getContext('2d', { willReadFrequently: true });
   const qv = document.createElement('canvas'); const qx = qv.getContext('2d', { willReadFrequently: true });
   const loop = async () => {
     if (LV !== L || L.stop) return;
     if (!L.pause && !document.hidden && v.videoWidth && !$('.sheet-bg') && !$('.lb')) {
       let qr = false;
-      if (qrDet) {
+      if (qrDet && LV_MODES[kat].some(x => x[0] === 'qr') && L.mode !== 'db' && L.mode !== 'ga') {
         // Nur der sichtbare Bildteil, mittig, in hoher Auflösung (der Servicemenü-QR ist sehr dicht).
         // Abwechselnd: mittleres Quadrat und ganzer sichtbarer Bereich
         const vr = v.getBoundingClientRect(); const sc = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
@@ -1513,17 +1657,17 @@ async function liveView(startG, mode = 'ocr') {
         qx.drawImage(v, cx0, cy0, cw, ch, 0, 0, qv.width, qv.height);
         try { const t = await qrDet(qv); if (t) qr = onQR(t); } catch { }
       }
-      if (!qr && o && L.mode === 'ocr') {
+      if (!qr && o && L.mode !== 'qr') {
         // Ausschnitt = gelber Rahmen (Video ist mit object-fit:cover skaliert)
         const fr = $('#lvFrame', el).getBoundingClientRect(); const vr = v.getBoundingClientRect();
         const sc = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
         const ox = (vr.width - v.videoWidth * sc) / 2, oy = (vr.height - v.videoHeight * sc) / 2;
         let sx = (fr.left - vr.left - ox) / sc, sy = (fr.top - vr.top - oy) / sc, sw = fr.width / sc, sh = fr.height / sc;
         sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(v.videoWidth - sx, sw); sh = Math.min(v.videoHeight - sy, sh);
-        const k = Math.min(1, 1100 / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+        const k = Math.min(1, (L.mode === 'ga' ? 1600 : 1100) / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
         cx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
         $('#lvFrame', el)?.classList.add('busy');
-        try { const r = await o.ocr(cv); if (LV === L && !L.pause) onOCR(lvItems(r.src)); } catch (err) { console.warn(err); }
+        try { const r = await o.ocr(cv); if (LV === L && !L.pause) (L.mode === 'ocr' ? onOCR : onText)(lvItems(r.src)); } catch (err) { console.warn(err); }
         $('#lvFrame', el)?.classList.remove('busy');
       }
     }
@@ -1720,6 +1864,7 @@ function cloudPull(force = false) {
       const byName = new Map(pf.map(x => [x.name, x]));
       const kat = byName.get('.kategorien.json'); if (kat) cache.cats = await dlJSON(kat);
       const pl = byName.get('.plattformen.json'); if (pl) cache.plat = await dlJSON(pl);
+      const spj = byName.get('.spiele.json'); if (spj) cache.spiele = await dlJSON(spj);
       const pj = pf.filter(x => x.name.endsWith('.json') && !x.name.startsWith('.')); const pseen = new Set();
       await pool(pj, 6, async it => { pseen.add(it.name); const o = cache.prod[it.name]; if (o && o.mod === it.lastModifiedDateTime && !force) return; const j = await dlJSON(it); if (j?.id) cache.prod[it.name] = { mod: it.lastModifiedDateTime, d: j }; });
       for (const k of Object.keys(cache.prod)) if (!pseen.has(k)) delete cache.prod[k];
@@ -1770,9 +1915,9 @@ function buildStamm(cache) {
   const conv = i => ({
     id: i._dir, rev: i.rev || 0, datum: i.datum || '', mehrtaegig: !!i.mehrtaegig, datumBis: i.datumBis || '', ort: i.ort || '', floor: i.floor || '', bank: i.bank || '', land: i.land || '', bundesland: i.bundesland || '', jurisdiction: i.jurisdiction || '', orderNr: i.orderNr || '',
     techniker: techsOf(i), status: st(i), inBearbeitung: !!i.inBearbeitung, stoerungText: i.stoerungText || '', notizen: i.notizen || '', einstellungen: i.einstellungen || '', geaendertAm: i.geaendertAm || '', geaendertVon: i.geaendertVon || '',
-    progressive: !!i.progressive, progLevels: (i.progLevels || []).map(l => ({ level: l.level || '', start: l.start || '', aktuell: l.aktuell || '' })), progNotiz: i.progNotiz || '',
+    kategorie: i.kategorie || 'mii', progs: normProgM({ ...i }).progs, jpc: (i.jpc || []).map(j => ({ id: j.id, plattform: 'magie', modell: j.modell || '', software: j.software || '', maschinen: j.maschinen || [], levels: j.levels || [], notiz: j.notiz || '' })),
     kontakte: (i.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })),
-    geraete: (i.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', gehaeuseName: g.gehaeuseId && !prods.some(p => p.id === g.gehaeuseId) ? pName(g.gehaeuseId) : '', seriennummer: g.seriennummer || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '' })),
+    geraete: (i.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', gehaeuseName: g.gehaeuseId && !prods.some(p => p.id === g.gehaeuseId) ? pName(g.gehaeuseId) : '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '' })),
     zubehoer: (i.zubehoer || []).map(z => ({ name: pName(z.produktId), anzahl: Math.max(1, Math.floor(+z.anzahl || 1)), seriennummer: z.seriennummer || '' })),
     fotos: [], fotosAnzahl: (i.fotos || []).length, fotosId: i._fotosId || '', fotosTitel: Object.fromEntries((i.fotos || []).map(f => [f.datei, f.titel || '']))
   });
@@ -1780,7 +1925,7 @@ function buildStamm(cache) {
   const installationen = insts.map(conv);
   return {
     format: STAMM_FORMAT, version: 2, quelle: 'cloud', erstelltAm: new Date().toISOString(), von: 'Microsoft 365', produkte, locations: [...locs.values()],
-    software: [...sw.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 40), techniker: [...tset.values()].sort((a, b) => a.localeCompare(b, 'de')),
+    software: [...sw.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 40), techniker: [...tset.values()].sort((a, b) => a.localeCompare(b, 'de')), spiele: (cache.spiele?.spiele || []).filter(x => x && x.code).map(x => ({ code: String(x.code).toUpperCase(), name: x.name || '' })),
     einsaetze: installationen.filter(i => (i.status === 'geplant' || i.inBearbeitung) && (end(i) || '9999') >= from), installationen
   };
 }
