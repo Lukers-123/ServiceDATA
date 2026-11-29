@@ -361,6 +361,8 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:5px}
 .theme-seg button{border:0;border-radius:10px;min-height:64px;background:transparent;color:var(--muted);font-weight:650;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .theme-seg button svg{width:22px;height:22px}
+.lang-seg{grid-template-columns:1fr 1fr}
+.lang-seg button{min-height:48px}
 .theme-seg button.on{background:var(--yellow);color:var(--ink)}
 </style>
 </head>
@@ -383,7 +385,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.9';
+const VERSION = '3.10';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -394,8 +396,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
-const fmtDT = iso => iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+let LANG = (() => { try { return localStorage.getItem('servicedata.lang') === 'en' ? 'en' : 'de'; } catch { return 'de'; } })();
+const LOC = () => LANG === 'en' ? 'en-GB' : 'de-DE';
+const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(LOC(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+const fmtDT = iso => iso ? new Date(iso).toLocaleString(LOC(), { dateStyle: 'short', timeStyle: 'short' }) : '–';
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const clone = o => JSON.parse(JSON.stringify(o));
 const uniq = arr => [...new Set(arr.map(x => String(x || '').trim()).filter(Boolean))];
@@ -1992,7 +1996,7 @@ function wireCloudChip() {
     if (await cloudPull(true)) { toast('Daten aktualisiert ✓'); if (!S.cur) route(); }
   };
 }
-function fmtAgo(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return `vor ${m} Min.`; const h = Math.round(m / 60); if (h < 24) return `vor ${h} Std.`; return fmtDT(iso); }
+function fmtAgo(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000), en = LANG === 'en'; if (m < 1) return en ? 'just now' : 'gerade eben'; if (m < 60) return en ? `${m} min ago` : `vor ${m} Min.`; const h = Math.round(m / 60); if (h < 24) return en ? `${h} h ago` : `vor ${h} Std.`; return fmtDT(iso); }
 async function cloudAuto() {
   if (!cloudOn() || !navigator.onLine) return;
   await processOutbox();
@@ -2015,6 +2019,7 @@ async function renderSettings() {
       <button class="btn" id="sStamm">${IC.dl} ${S.stamm ? 'Neu laden' : 'Laden'}</button>
       <p class="hint" style="margin-top:10px">ServiceDATA am PC hält die Datei <b>ServiceDATA-Mobil-Daten.json</b> im OneDrive-Ordner <b>ServiceDATA-Austausch</b> automatisch aktuell. Hier einfach diese Datei auswählen. Das iPhone merkt sich den Ordner, danach reicht oben auf der Startseite ein Tipp auf „aktualisieren“.</p></div>
     ${!cloudOn() ? `<div class="card"><h2>Senden mit zwei Tipps</h2>${SC_STEPS}</div>` : ''}
+    <div class="card"><h2>Sprache</h2><div class="theme-seg lang-seg" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([k, l]) => `<button data-lang-set="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2>Design</h2>${themeSegHTML()}<p class="hint" style="margin-top:8px">Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.</p></div>
     <div class="card"><h2>LiveView (Texterkennung)</h2><p class="hint" style="margin-top:-4px" id="sOcrSt">${ocrOk ? '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.' : 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.'}</p>
       ${ocrOk ? '' : `<button class="btn" id="sOcr" style="margin-top:4px">${IC.dl} Jetzt laden</button>`}</div>
@@ -2072,6 +2077,225 @@ function wireCloudSettings() {
   $('#cPull') && ($('#cPull').onclick = async () => { const b = $('#cPull'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Gleiche ab …'; const ok = await cloudPull(true); await processOutbox(); toast(ok ? 'Abgleich fertig ✓' : 'Abgleich fehlgeschlagen' + (C.err && C.err !== 'login' ? ': ' + C.err : ''), !ok, 5000); renderSettings(); });
   $('#cfgSave') && ($('#cfgSave').onclick = async () => { await kvSet('cfgLocal', { clientId: $('#cfgC').value.trim(), tenantId: $('#cfgT').value.trim(), ordnerLink: $('#cfgL').value.trim() }); await kvSet('cloudRoot', null); C.msal = null; await cloudLoadCfg(); toast('Gespeichert'); renderSettings(); });
 }
+
+/* ---------------- Englisch (wie am PC: DOM-Wörterbuch) ----------------
+   Neue Texte: unten in EN (exakt) oder EN_RX (mit Platzhaltern) ergänzen. */
+const EN = {};
+const EN_RX = [];
+const TR_MISS = new Set();
+const EN_F = { 'Seriennummer': 'Serial number', 'Gehäuse': 'Cabinet', 'Modell': 'Model', 'Baujahr': 'Year of manufacture', 'Software': 'Software', 'Dongle': 'Dongle', 'Notiz': 'Note', 'Einstellungen': 'Settings', 'Jurisdiction': 'Jurisdiction', 'Machine ID': 'Machine ID', 'Gerät': 'Device' };
+const enF = s => s.split(/(, | und )/).map(x => x === ' und ' ? ' and ' : (EN_F[x] || x)).join('');
+Object.assign(EN, {
+  // Allgemein / Start
+  'Mobil': 'Mobile', 'ServiceDATA Mobil': 'ServiceDATA Mobile', 'Vorname Nachname': 'First name Last name',
+  'Installationen vor Ort erfassen – auch ohne Netz.': 'Capture installations on site – even offline.',
+  'Dein Name (wie in ServiceDATA)': 'Your name (as in ServiceDATA)', "Los geht's": "Let's go", 'Bitte deinen Namen eintragen': 'Please enter your name',
+  'Daten aus ServiceDATA laden (optional)': 'Load data from ServiceDATA (optional)', 'Daten aus ServiceDATA laden': 'Load data from ServiceDATA',
+  'Die Datei': 'You create the file', 'erstellst du am PC in ServiceDATA unter „iPhone-Erfassung“. Damit kennt die App eure Produkte, Locations, Ansprechpartner und geplanten Einsätze.': 'on the PC in ServiceDATA under “iPhone capture”. It tells the app your products, locations, contacts and planned jobs.',
+  'Einstellungen': 'Settings', 'Neue Installation erfassen': 'Capture new installation', 'Noch keine Erfassungen.': 'No entries yet.',
+  'Tippe auf „Neue Installation erfassen“.': 'Tap “Capture new installation”.',
+  'Noch keine Daten aus ServiceDATA geladen. Mit der Datei kennt die App eure Produkte, Locations und Einsätze.': 'No data loaded from ServiceDATA yet. With the file, the app knows your products, locations and jobs.',
+  'Weitere geplante Einsätze': 'Other planned jobs', 'Meine geplanten Einsätze': 'My planned jobs', 'In Arbeit': 'In progress', 'Gesendet': 'Sent',
+  'Installationen suchen': 'Search installations', 'Zurück': 'Back', 'Schließen': 'Close', 'Abbrechen': 'Cancel', 'Speichern': 'Save', 'Gespeichert': 'Saved',
+  'Tipp:': 'Tip:', 'Für den Offline-Betrieb die App auf den Home-Bildschirm legen: in Safari unten auf': 'For offline use, add the app to your home screen: in Safari tap', 'Teilen': 'Share',
+  'tippen, dann': 'at the bottom, then', '„Zum Home-Bildschirm“': '“Add to Home Screen”', '. Sonst kann iOS die Daten nach einiger Zeit löschen.': '. Otherwise iOS may delete the data after a while.',
+  'Melde dich mit deinem Firmenkonto an. Dann lädt die App alle Installationen und Produkte automatisch und sendet deine Erfassungen direkt an ServiceDATA.': 'Sign in with your company account. The app then loads all installations and products automatically and sends your entries straight to ServiceDATA.',
+  'Mit Microsoft anmelden': 'Sign in with Microsoft', 'Mit dem Firmenkonto anmelden: Name, Installationen und Produkte kommen dann automatisch.': 'Sign in with your company account: name, installations and products then come automatically.',
+  'Entwurf': 'Draft', 'Geändert': 'Changed', 'Wartet auf Netz': 'Waiting for network',
+  'Installiert': 'Installed', 'Geplant': 'Planned', 'Störung': 'Fault', 'In Bearbeitung': 'In progress', 'Noch in Bearbeitung': 'Still in progress',
+  // Einstellungen
+  'Dein Name': 'Your name', 'Name gespeichert': 'Name saved', 'Microsoft 365': 'Microsoft 365', 'Konto': 'Account', 'Abmelden': 'Sign out', 'Abmelden?': 'Sign out?', 'Jetzt abgleichen': 'Sync now', 'Abgleich': 'Sync',
+  'Noch nicht eingerichtet. Ohne Microsoft-Anmeldung funktioniert die App mit Dateien (Teilen-Menü).': 'Not set up yet. Without Microsoft sign-in the app works with files (share menu).',
+  'Verbindung einrichten (für Administratoren)': 'Set up connection (for administrators)', 'Anwendungs-ID (Client-ID)': 'Application ID (client ID)', 'Verzeichnis-ID (Tenant-ID)': 'Directory ID (tenant ID)', 'Freigabe-Link zum ServiceDATA-Ordner': 'Sharing link to the ServiceDATA folder',
+  'Daten aus ServiceDATA': 'Data from ServiceDATA', 'Stand': 'As of', 'Produkte': 'Products', 'Locations': 'Locations', 'Einsätze': 'Jobs', 'Installationen': 'Installations', 'Neu laden': 'Reload', 'Laden': 'Load', 'Noch nicht geladen.': 'Not loaded yet.',
+  'ServiceDATA am PC hält die Datei': 'ServiceDATA on the PC keeps the file', 'im OneDrive-Ordner': 'in the OneDrive folder',
+  'automatisch aktuell. Hier einfach diese Datei auswählen. Das iPhone merkt sich den Ordner, danach reicht oben auf der Startseite ein Tipp auf „aktualisieren“.': 'up to date automatically. Just pick this file here. The iPhone remembers the folder, after that one tap on “refresh” at the top of the home screen is enough.',
+  'Senden mit zwei Tipps': 'Send with two taps', 'App': 'Open the', 'Kurzbefehle': 'Shortcuts', 'öffnen und oben rechts auf': 'app and tap', 'tippen.': 'in the top right.',
+  'Oben den Namen auf': 'Change the name at the top to', 'An ServiceDATA': 'An ServiceDATA', 'ändern.': '.', 'Aktion hinzufügen': 'Add Action', '› nach': '› search for', '„Datei sichern“': '“Save File”', 'suchen und antippen.': 'and tap it.',
+  'In der Aktion': 'In the action, turn off', '„Fragen, wo gesichert werden soll“': '“Ask Where to Save”', 'ausschalten und als Ordner': 'and choose', 'wählen.': 'as the folder. Turn on', '„Überschreiben“': '“Overwrite If File Exists”', 'einschalten.': '.',
+  'Unten auf': 'At the bottom tap', '(Details) tippen ›': '(Details) ›', '„Im Share-Sheet anzeigen“': '“Show in Share Sheet”', 'einschalten. Bei „Eingabe“ nur': 'on. Under “Input” keep only', 'Dateien': 'Files', 'lassen.': '.',
+  'Fertig. Ab jetzt:': 'Done. From now on:', 'An ServiceDATA senden': 'Send to ServiceDATA', '› im Teilen-Menü': '› in the share menu', '. Zwei Tipps, ohne Ordner suchen.': '. Two taps, no folder searching.',
+  'Lässt sich OneDrive in Schritt 4 nicht auswählen, einfach weiter „In Dateien sichern“ nehmen. Das iPhone merkt sich den zuletzt benutzten Ordner.': 'If OneDrive can’t be selected in step 4, just keep using “Save to Files”. The iPhone remembers the last folder used.',
+  'Sprache': 'Language', 'Design': 'Theme', 'Firma': 'Company', 'Dunkel': 'Dark', 'Hell': 'Light', 'Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.': 'As in ServiceDATA on the PC. Applies to this iPhone only.',
+  'LiveView (Texterkennung)': 'LiveView (text recognition)', 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.': 'Downloaded once (about 25 MB), then LiveView also works without internet. Best on Wi-Fi.',
+  '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.': '✓ Ready offline. Nameplates are read directly on the iPhone, without internet.',
+  'Jetzt laden': 'Download now', 'Erneut versuchen': 'Try again', 'Texterkennung ist jetzt offline bereit': 'Text recognition is now ready offline',
+  'Speicher': 'Storage', 'Erfassungen': 'Entries', 'Fotos': 'Photos', 'Belegt': 'Used', 'Dauerhaft': 'Persistent', 'ja': 'yes', 'nein': 'no', 'nein – App auf Home-Bildschirm legen': 'no – add the app to the home screen',
+  'Gesendete Erfassungen aufräumen': 'Clean up sent entries', 'Löscht nur Erfassungen, die gesendet und danach nicht mehr geändert wurden.': 'Only deletes entries that were sent and not changed afterwards.', 'Aufräumen?': 'Clean up?', 'Aufräumen': 'Clean up', 'Aufgeräumt': 'Cleaned up',
+  // Installationen nachschlagen
+  'Location, Bank, Seriennummer, Order …': 'Location, bank, serial number, order …', 'Seriennummer scannen': 'Scan serial number', 'Kategorie': 'Category', 'Datum': 'Date', 'Ort': 'Site', 'Techniker': 'Technicians',
+  'SN': 'SN', 'LED / Zubehör': 'LED / accessories', 'Progressive': 'Progressive', 'Notiz': 'Note', 'Ansprechpartner': 'Contacts', 'Anrufen': 'Call', 'E-Mail': 'Email',
+  'Fotos sind nur mit Netz sichtbar.': 'Photos are only visible with a network connection.', 'Ergänzen / ändern': 'Add / change', 'Installation nicht gefunden': 'Installation not found', 'Installation ergänzen?': 'Add to installation?',
+  'Keine Maschinen': 'No machines', 'Keine Vorschaubilder verfügbar.': 'No previews available.', 'Fotos konnten nicht geladen werden:': 'Photos could not be loaded:',
+  'Einsatz erfassen': 'Capture job', 'Floor': 'Floor', 'Maschinen': 'Machines',
+  // Kategorie
+  'Welche Installation?': 'Which installation?', 'Wähle die Kategorie. Du kannst sie später im Schritt Ort noch ändern.': 'Choose the category. You can still change it later in the Site step.',
+  'Aktuelle Maske': 'Current form', 'Magie-Geräte, ohne Dongle': 'Magie machines, no dongle', 'Kommt bald': 'Coming soon', 'bald': 'soon',
+  // Erfassung
+  'Neue Installation': 'New installation', 'Kontakt': 'Contact', 'Abschluss': 'Finish', 'z. B. Casino Musterstadt': 'e.g. Casino Springfield', 'wird auch aus dem Servicemenü-QR übernommen': 'also taken from the service menu QR',
+  'Weiterer Name': 'Another name', 'Hinzufügen': 'Add', 'Location *': 'Location *', 'Bank-Nr.': 'Bank no.', 'Datum *': 'Date *', 'Order-Nr.': 'Order no.', 'Land': 'Country', 'Bundesland': 'State / region',
+  'Kollegen hinzufügen': 'Add colleagues', 'Weiter: Maschinen': 'Next: Machines', 'Weiter: Fotos': 'Next: Photos', 'Weiter: Kontakt': 'Next: Contact', 'Weiter: Abschluss': 'Next: Finish',
+  'Bitte zuerst die Location eintragen': 'Please enter the location first',
+  'Noch keine Maschinen erfasst.': 'No machines captured yet.', 'LiveView: Typenschilder lesen': 'LiveView: read nameplates', 'Maschine von Hand hinzufügen': 'Add machine manually',
+  'In der LiveView liest die Kamera Gerät, Seriennummer und Software direkt vom Typenschild. Fotos machst du dabei mit dem runden Knopf.': 'In LiveView the camera reads device, serial number and software straight from the nameplate. Take photos with the round button.',
+  'Tippe auf eine Maschine, um sie zu bearbeiten. In der LiveView liest die Kamera Gerät, Seriennummer und Software direkt vom Typenschild. Fotos machst du dabei mit dem runden Knopf.': 'Tap a machine to edit it. In LiveView the camera reads device, serial number and software straight from the nameplate. Take photos with the round button.',
+  'MM/JJJJ': 'MM/YYYY', 'Dongle scannen': 'Scan dongle', 'Gehäuse': 'Cabinet', 'Antippen zum Auswählen': 'Tap to select', 'LiveView': 'LiveView', 'Service-QR': 'Service QR',
+  'Seriennummer': 'Serial number', 'Modell': 'Model', 'Baujahr': 'Year of manufacture', 'Software': 'Software', 'Dongle': 'Dongle',
+  'Fotos dieser Maschine': 'Photos of this machine', 'Foto aufnehmen (z. B. Typenschild)': 'Take photo (e.g. nameplate)', 'Maschine entfernen': 'Remove machine', 'Fertig': 'Done', 'Nächste Maschine': 'Next machine', 'Vorherige Maschine': 'Previous machine',
+  'Diese Seriennummer ist hier schon erfasst.': 'This serial number is already captured here.', 'Servicemenü-QR scannen': 'Scan service menu QR',
+  'Suchen …': 'Search …', 'Gehäuse als Text': 'Cabinet as text', 'Übernehmen': 'Apply', 'Gehäuse wählen': 'Choose cabinet', 'Alle': 'All', 'Nicht dabei?': 'Not listed?',
+  'Es sind noch keine Produkte aus ServiceDATA geladen (Einstellungen → Daten laden). Du kannst das Gehäuse auch als Text eintragen.': 'No products loaded from ServiceDATA yet (Settings → load data). You can also enter the cabinet as text.',
+  'Maschine entfernen?': 'Remove machine?', 'Entfernen': 'Remove', 'Löschen': 'Delete', 'Neu': 'New',
+  'Foto': 'Photo', 'Mediathek': 'Library', 'Foto aufnehmen': 'Take photo', 'Foto löschen?': 'Delete photo?', 'Foto konnte nicht gespeichert werden': 'Photo could not be saved', 'Beschreibung (optional)': 'Description (optional)',
+  'Noch keine Fotos. Fotos von Maschinen (z. B. Typenschild) kannst du auch direkt bei der Maschine aufnehmen.': 'No photos yet. You can also take machine photos (e.g. nameplate) directly on the machine.',
+  'Noch keine Fotos – mit dem runden Knopf aufnehmen': 'No photos yet – take them with the round button',
+  'z. B. Slot Manager': 'e.g. slot manager', 'Name': 'Name', 'Funktion': 'Role', 'Telefon': 'Phone', 'Kontakte': 'Contacts',
+  'Tipp: Mikrofon auf der Tastatur zum Diktieren': 'Tip: use the keyboard microphone to dictate', 'z. B. Denomination, Limits, Konfiguration': 'e.g. denomination, limits, configuration',
+  'Status': 'Status', 'Was ist das Problem?': 'What is the problem?', 'Notizen': 'Notes', 'Zusammenfassung': 'Summary', 'Location': 'Location', 'Alles Wichtige ist erfasst': 'Everything important is captured',
+  'Im Teilen-Menü den Kurzbefehl': 'In the share menu choose the shortcut', '„An ServiceDATA“': '“An ServiceDATA”', 'wählen, oder': 'or', '„In Dateien sichern“': '“Save to Files”',
+  '. Ohne Netz einfach später senden, die Daten bleiben im iPhone.': '. Without network just send later, the data stays on the iPhone.', 'Kurzbefehl einrichten': 'Set up shortcut',
+  'Wird direkt in den gemeinsamen Ordner gesendet. Ohne Netz merkt sich die App die Erfassung und sendet sie automatisch nach.': 'Sent straight to the shared folder. Without network the app remembers the entry and sends it automatically later.',
+  'Wird automatisch gesendet, sobald das iPhone wieder Netz hat.': 'Will be sent automatically as soon as the iPhone has network again.',
+  'Stattdessen als Datei teilen': 'Share as a file instead', 'Erfassung löschen': 'Delete entry', 'Erfassung löschen?': 'Delete entry?', 'Sie wurde noch nicht gesendet.': 'It has not been sent yet.',
+  'Datei wird erstellt …': 'Creating file …', 'Datei gespeichert?': 'File saved?', 'wurde zum Herunterladen angeboten. Speichere sie in den OneDrive-Ordner': 'was offered for download. Save it in the OneDrive folder',
+  'Ja, gespeichert': 'Yes, saved', 'Noch nicht': 'Not yet', 'Als gesendet markiert': 'Marked as sent', 'Erneut senden': 'Send again', 'Gesendet ✓': 'Sent ✓', 'An ServiceDATA gesendet ✓': 'Sent to ServiceDATA ✓',
+  'Senden abgebrochen': 'Sending cancelled', 'Wird gesendet …': 'Sending …', 'Gelöscht': 'Deleted', 'Daten aktualisiert ✓': 'Data updated ✓',
+  'Kein Netz – wird automatisch gesendet, sobald Netz da ist': 'No network – will be sent automatically once there is network',
+  'Bitte erst bei Microsoft anmelden – die Erfassung wird danach gesendet': 'Please sign in with Microsoft first – the entry will be sent afterwards',
+  'Update geladen – wird beim nächsten Start aktiv': 'Update loaded – active from the next start',
+  'Das ist keine ServiceDATA-Mobil-Datei.': 'This is not a ServiceDATA Mobile file.', 'Datei ServiceDATA-Mobil-Daten.json ist ungültig': 'File ServiceDATA-Mobil-Daten.json is invalid',
+  'Im Austauschordner liegt noch keine ServiceDATA-Mobil-Daten.json. Am PC unter iPhone-Erfassung den Austauschordner einrichten.': 'There is no ServiceDATA-Mobil-Daten.json in the exchange folder yet. Set up the exchange folder on the PC under iPhone capture.',
+  // LiveView / Scanner
+  'Licht': 'Light', 'Gelesener Text': 'Text read', 'Typenschild': 'Nameplate', 'Kamera wird gestartet …': 'Starting camera …', 'Gerät': 'Device', 'noch nicht gelesen': 'not read yet', 'aus Servicemenü-QR': 'from service menu QR',
+  'Texterkennung wird geladen …': 'Loading text recognition …', 'Typenschild in den Rahmen halten': 'Hold the nameplate inside the frame', 'Typenschild erkannt': 'Nameplate recognised',
+  'Typenschild oder Servicemenü-QR in den Rahmen halten': 'Hold the nameplate or service menu QR inside the frame', 'Andere Seriennummer erkannt:': 'Different serial number recognised:',
+  'Hier ersetzen': 'Replace here', 'Neue Maschine': 'New machine', 'Servicemenü-QR übernommen': 'Service menu QR applied', 'Zur Notiz hinzugefügt': 'Added to note', 'Zuordnen': 'Assign',
+  'Servicemenü-QR gelesen. Der komplette QR-Text steht in den Einstellungen der Installation.': 'Service menu QR read. The full QR text is in the installation’s settings.',
+  'Das ist kein QR-Code aus dem Servicemenü': 'This is not a service menu QR code',
+  'Zeile antippen und zuordnen, falls etwas nicht automatisch erkannt wurde.': 'Tap a line and assign it if something was not recognised automatically.',
+  'Noch kein Text gelesen. Halte das Typenschild in den gelben Rahmen.': 'No text read yet. Hold the nameplate inside the yellow frame.',
+  'Kamera wird von diesem Browser nicht unterstützt.': 'The camera is not supported by this browser.', 'Scanner-Bibliothek nicht geladen': 'Scanner library not loaded',
+  'Barcode oder QR-Code in den Rahmen halten': 'Hold the barcode or QR code inside the frame', 'Erkannt – stimmt das?': 'Recognised – is that right?', 'Scanner wird vorbereitet …': 'Preparing scanner …', 'Nochmal': 'Again', 'Gelesen': 'Read',
+  'Upload konnte nicht gestartet werden': 'Upload could not be started',
+  'Gemeinsamer Ordner nicht gefunden. Stimmt der Freigabe-Link, und ist der Ordner mit dir geteilt?': 'Shared folder not found. Is the sharing link correct, and is the folder shared with you?',
+  'Im freigegebenen Ordner wurde weder eine ServiceDATA-Datenbank noch ein Austauschordner (ServiceDATA-Mobil-Daten.json) gefunden.': 'Neither a ServiceDATA database nor an exchange folder (ServiceDATA-Mobil-Daten.json) was found in the shared folder.',
+});
+EN_RX.push(
+  [/^ServiceDATA Mobil (\S+) · Daten vom (.+)$/, 'ServiceDATA Mobile $1 · data from $2'],
+  [/^ServiceDATA Mobil (\S+) · Offline-fähig(.*)$/, 'ServiceDATA Mobile $1 · works offline$2'],
+  [/^ServiceDATA Mobil (\S+)$/, 'ServiceDATA Mobile $1'],
+  [/^Mobil · (.+)$/, 'Mobile · $1'],
+  [/^Daten (.+) · aktualisieren$/, 'Data $1 · refresh'],
+  [/^Daten (?:vom )?(.+)$/, 'Data $1'],
+  [/^vor (\d+) Min\.$/, '$1 min ago'], [/^vor (\d+) Std\.$/, '$1 h ago'],
+  [/^(\d+) Maschinen?$/, (m, n) => n + (n === '1' ? ' machine' : ' machines')],
+  [/^(.*?)(\d+) Masch\.(.*)$/, (m, a, n, b) => a + n + ' mach.' + b.replace(/(\d+) Fotos?/, '$1 photos')],
+  [/^(\d+) von (\d+) Installationen · Stand (.+)$/, '$1 of $2 installations · as of $3'],
+  [/^(\d+) von (\d+) Installationen$/, '$1 of $2 installations'],
+  [/^Maschinen \((\d+)\)$/, 'Machines ($1)'], [/^Fotos \((\d+)\)$/, 'Photos ($1)'],
+  [/^\+ (\d+) weitere Fotos am PC$/, '+ $1 more photos on the PC'],
+  [/^Start (.*) · Eingestellt (.*)$/, 'Start $1 · Set $2'], [/^Eingestellt (.*)$/, 'Set $1'],
+  [/^Maschine (\d+) von (\d+)$/, 'Machine $1 of $2'], [/^Maschine (\d+)$/, 'Machine $1'],
+  [/^Texterkennung wird geladen … (\d+) %$/, 'Loading text recognition … $1 %'], [/^Lädt … (\d+) %$/, 'Loading … $1 %'],
+  [/^Gerät noch unbekannt(.*)$/, 'Device not known yet$1'],
+  [/^Maschine (\d+)(.*) wird aus dieser Erfassung entfernt\. Ihre Fotos bleiben bei den Fotos\.$/, 'Machine $1$2 will be removed from this entry. Its photos stay under Photos.'],
+  [/^„(.+)“ wird mit allen Fotos von diesem Gerät gelöscht\. Was schon an ServiceDATA gesendet wurde, bleibt dort erhalten\.$/, '“$1” will be deleted from this device with all its photos. Whatever was already sent to ServiceDATA stays there.'],
+  [/^„(.+)“ wird mit allen Fotos von diesem Gerät gelöscht\.$/, '“$1” will be deleted from this device with all its photos.'],
+  [/^Gesendet am (.+)\. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation\.$/, 'Sent on $1. You can simply send later changes again: ServiceDATA then updates the same installation.'],
+  [/^Seit dem Senden am (.+) geändert\. Bitte noch einmal senden\.$/, 'Changed since it was sent on $1. Please send again.'],
+  [/^Daten geladen: (\d+) Installationen, (\d+) Produkte, (\d+) Einsätze$/, 'Data loaded: $1 installations, $2 products, $3 jobs'],
+  [/^Datei konnte nicht gelesen werden: (.*)$/, 'File could not be read: $1'], [/^Datei konnte nicht erstellt werden: (.*)$/, 'File could not be created: $1'],
+  [/^Senden fehlgeschlagen: (.*) – wird später erneut versucht$/, 'Sending failed: $1 – will retry later'], [/^Senden fehlgeschlagen: (.*)$/, 'Sending failed: $1'],
+  [/^Laden fehlgeschlagen: (.*)$/, 'Download failed: $1'], [/^Speichern im Gerät fehlgeschlagen: (.*)$/, 'Saving on the device failed: $1'],
+  [/^Upload abgebrochen \((.*)\)$/, 'Upload cancelled ($1)'],
+  [/^Der Gerätespeicher ist nicht verfügbar \((.*)\)\. Im privaten Surfmodus funktioniert die App nicht\.$/, 'Device storage is not available ($1). The app does not work in private browsing mode.'],
+  [/^Übernommen: (.*)$/, (m, a) => 'Applied: ' + enF(a)], [/^Servicemenü-QR: (.*)$/, (m, a) => 'Service menu QR: ' + enF(a)],
+  [/^als (.+)$/, (m, a) => 'as ' + (EN_F[a] || a).toLowerCase()],
+  [/^(.+) · SN (.+)$/, (m, a, b) => (EN[a] || a) + ' · SN ' + b],
+  [/^Machine ID (.+)$/, 'Machine ID $1'], [/^Modell (.+)$/, 'Model $1'], [/^Baujahr (.+)$/, 'Year $1'],
+  [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), .*$/, m => m],
+  [/^\+ (.+)$/, m => m], [/^(\d+)× (.+)$/, m => m], [/^[\d.,]+ (MB|KB|GB)$/, m => m],
+);
+Object.assign(EN, {
+  'MII-Geräte mit Gaming-Arts-Spielen': 'MII machines with Gaming Arts games',
+  'In der LiveView liest die Kamera Gerät, Seriennummer und Software. Fotos machst du dabei mit dem runden Knopf.': 'In LiveView the camera reads device, serial number and software. Take photos with the round button.',
+  'Tippe auf eine Maschine, um sie zu bearbeiten. In der LiveView liest die Kamera Gerät, Seriennummer und Software. Fotos machst du dabei mit dem runden Knopf.': 'Tap a machine to edit it. In LiveView the camera reads device, serial number and software. Take photos with the round button.',
+  'Progressives': 'Progressives', 'Progressive hinzufügen': 'Add progressive', 'Jackpotcontroller': 'Jackpot controller', 'Jackpotcontroller hinzufügen': 'Add jackpot controller', 'Magie-Jackpotcontroller': 'Magie jackpot controller',
+  'Angeschlossene Maschinen': 'Connected machines', 'Geräte': 'Machines', 'Jackpot-Level': 'Jackpot levels', 'Progressiv-Werte': 'Progressive values', 'Progressivwert': 'Progressive value',
+  'Bezeichnung': 'Name', 'Eingestellt': 'Set', 'Jackpotname': 'Jackpot name', 'Preset': 'Preset', 'Startwert': 'Start value', 'Level': 'Level', 'Level hinzufügen': 'Add level',
+  'Spiel': 'Game', 'Version': 'Version', 'Version Info': 'Version info', 'Datenbank': 'Database', 'Keine': 'None', 'Alle auswählen': 'Select all', 'Keine auswählen': 'Select none',
+  'Noch keine Geräte zugeordnet': 'No machines assigned yet', 'Nach Gerätenummer antippen (wie bei den Maschinen).': 'Tap by machine number (as in Machines).',
+  'Alle Angaben dazu werden aus dieser Erfassung entfernt.': 'All of its details will be removed from this entry.',
+  'Datenbank-Etikett erkannt': 'Database label recognised', 'Version Info erkannt': 'Version info recognised',
+  'Etikett der Datenbank in den Rahmen halten': 'Hold the database label inside the frame',
+  'Obere Zeile (Version, Jurisdiction), dann Zeile „Games“ in den Rahmen halten': 'Hold the top line (version, jurisdiction), then the “Games” line inside the frame',
+  'QR-Code möglichst groß in den Rahmen halten': 'Hold the QR code as large as possible inside the frame',
+  'Spiel und Version vom Version-Info-Bildschirm': 'Game and version from the version info screen',
+  'Text gefunden – näher ran oder gerader halten': 'Text found – move closer or hold straighter',
+  'Texterkennung einmal mit Internet laden (Einstellungen)': 'Download text recognition once with internet (Settings)',
+  'Texterkennung konnte nicht geladen werden': 'Text recognition could not be loaded',
+  'wird auch aus dem Version-Info-Bildschirm übernommen': 'also taken from the version info screen',
+  'Abkürzung, z. B. GGZ1': 'Abbreviation, e.g. GGZ1', 'z. B. Anbindung, Besonderheiten': 'e.g. connection, special notes', 'z. B. Grand': 'e.g. Grand',
+  'z. B. GreatDane-c04f': 'e.g. GreatDane-c04f', 'z. B. MJLA….xml': 'e.g. MJLA….xml', 'z. B. Paw Link': 'e.g. Paw Link', 'z. B. Spielbank 53 23-3 MSpace CC2': 'e.g. Spielbank 53 23-3 MSpace CC2',
+});
+Object.assign(EN, { 'Progressivwert hinzufügen': 'Add progressive value', 'Progressive entfernen': 'Remove progressive', 'Jackpotcontroller entfernen': 'Remove jackpot controller', 'SW': 'SW' });
+EN_RX.unshift([/^(Tippe auf eine Maschine, um sie zu bearbeiten\. )?In der LiveView liest die Kamera Gerät, Seriennummer und (.+?)\. Fotos machst du dabei mit dem runden Knopf\.$/, (m, t, x) => (t ? 'Tap a machine to edit it. ' : '') + 'In LiveView the camera reads device, serial number and ' + ({ 'Software': 'software', 'Software direkt vom Typenschild': 'software straight from the nameplate', 'die Software vom Datenbank-Etikett': 'the software from the database label', 'Spiel und Version vom Version-Info-Bildschirm': 'game and version from the version info screen' }[x] || x) + '. Take photos with the round button.']);
+EN_F['Spiel'] = 'Game'; EN_F['Version'] = 'Version'; EN_F['Datenbank'] = 'Database';
+EN_RX.unshift(
+  [/^Geräte (.+)$/, 'Machines $1'],
+  [/^(Progressive|Jackpotcontroller) (\d+) von (\d+)$/, (m, a, i, n) => (a === 'Progressive' ? 'Progressive' : 'Jackpot controller') + ` ${i} of ${n}`],
+  [/^(Progressive|Jackpotcontroller) entfernen\?$/, (m, a) => 'Remove ' + (a === 'Progressive' ? 'progressive' : 'jackpot controller') + '?'],
+  [/^Jackpotcontroller(.*)$/, 'Jackpot controller$1'],
+  [/^(Alle|Keine) auswählen$/, (m, a) => a === 'Alle' ? 'Select all' : 'Select none'],
+  [/^Maschinen (.+)$/, 'Machines $1'],
+  [/^(\d+) Fotos?$/, (m, n) => n + (n === '1' ? ' photo' : ' photos')],
+);
+function trText(s) {
+  const k = s.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÄÖÜäöüß]/.test(k)) return null;
+  let e = EN[k];
+  if (e == null) for (const [rx, rep] of EN_RX) { if (rx.test(k)) { e = k.replace(rx, rep); break; } }
+  if (e == null) { if (TR_MISS.size < 800) TR_MISS.add(k); return null; }
+  if (e === k) return null;
+  const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0];
+  return lead + e + trail;
+}
+const I18N_ATTRS = ['placeholder', 'title', 'aria-label'];
+const trOrig = new WeakMap(), trAttrOrig = new WeakMap();
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'DATALIST']);
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentNode; if (!p || SKIP_TAGS.has(p.nodeName) || p.closest?.('[data-notr]')) return;
+    const en = trText(n.data); if (en != null) { trOrig.set(n, { de: n.data, en }); n.data = en; }
+  } else if (n.nodeType === 1) {
+    if (n.closest('[data-notr]')) return;
+    for (const el of [n, ...n.querySelectorAll('*')]) for (const a of I18N_ATTRS) if (el.hasAttribute(a)) { const v = el.getAttribute(a); const en = trText(v); if (en != null) { const m = trAttrOrig.get(el) || {}; m[a] = { de: v, en }; trAttrOrig.set(el, m); el.setAttribute(a, en); } }
+    if (SKIP_TAGS.has(n.nodeName)) return;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let t; const list = []; while ((t = w.nextNode())) list.push(t); list.forEach(trNode);
+  }
+}
+function untrAll() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) { const o = trOrig.get(t); if (o && t.data === o.en) t.data = o.de; }
+  document.querySelectorAll('*').forEach(el => { const m = trAttrOrig.get(el); if (m) for (const a in m) if (el.getAttribute(a) === m[a].en) el.setAttribute(a, m[a].de); });
+}
+const trObserver = new MutationObserver(muts => {
+  if (LANG !== 'en') return;
+  for (const m of muts) {
+    if (m.type === 'childList') m.addedNodes.forEach(trNode);
+    else if (m.type === 'characterData') { const o = trOrig.get(m.target); if (!o || m.target.data !== o.en) trNode(m.target); }
+    else if (m.type === 'attributes') { const el = m.target, a = m.attributeName, v = el.getAttribute(a); const o = trAttrOrig.get(el)?.[a]; if (v != null && (!o || v !== o.en)) { const en = trText(v); if (en != null) { const mm = trAttrOrig.get(el) || {}; mm[a] = { de: v, en }; trAttrOrig.set(el, mm); el.setAttribute(a, en); } } }
+  }
+});
+trObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+function applyLang(l) {
+  LANG = l === 'en' ? 'en' : 'de'; try { localStorage.setItem('servicedata.lang', LANG); } catch { }
+  document.documentElement.lang = LANG;
+  if (LANG === 'en') trNode(document.body); else untrAll();
+  $$('[data-lang-set]').forEach(b => b.classList.toggle('on', b.dataset.langSet === LANG));
+  route();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lang-set]'); if (b && b.dataset.langSet !== LANG) applyLang(b.dataset.langSet); });
+document.documentElement.lang = LANG; if (LANG === 'en') trNode(document.body);
 
 /* ---------------- Start ---------------- */
 (async function init() {
