@@ -40,7 +40,7 @@ a{color:var(--acc)}
 .hidden{display:none!important}
 
 /* Kopf */
-.top{position:sticky;top:0;z-index:20;background:var(--top);color:var(--top-text);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(var(--st) + 18px) 12px 8px;border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;background:var(--top);color:var(--top-text);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:calc(var(--st) + 34px) 12px 10px;border-bottom:1px solid var(--line)}
 .top-row{display:flex;align-items:center;gap:8px;min-height:44px}
 .top h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .top .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
@@ -340,6 +340,8 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 }
 /* Statusleiste (Uhrzeit ist weiß): im hellen Design dunkler Streifen hinter der Statusleiste */
 :root[data-theme="hell"]{--sbar:#ffffff}
+.top .bdata{color:#FFCC00}
+:root[data-theme="hell"] .top .bdata{color:#022652}
 :root[data-theme="hell"] .top{background:#ffffff;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:var(--line)}
 :root:is([data-theme="firma"],[data-theme="hell"]) .card,:root:is([data-theme="firma"],[data-theme="hell"]) .item,:root:is([data-theme="firma"],[data-theme="hell"]) .mcard{box-shadow:0 1px 2px rgba(0,23,52,.04),0 3px 12px rgba(0,23,52,.05)}
 :root:is([data-theme="firma"],[data-theme="hell"]) .warn{background:#fff6d6;border-color:#f3d77a}
@@ -375,7 +377,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.5';
+const VERSION = '3.6';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -662,7 +664,7 @@ async function renderHome() {
   const fertig = S.list.filter(e => erfState(e) === 'gesendet');
   const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}"><span class="ic">${IC.cal}</span><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2"><span class="tag geplant">${esc(fmtDate(x.datum))}</span>${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}</div></span><span class="chev">${IC.chev}</span></button>`;
   const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2"><span class="tag ${st}">${STATE_LBL[st]}</span>${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>ServiceDATA</b><small>Mobil · ${esc(S.user)}</small></div></div><button class="ibtn" id="hSet" aria-label="Einstellungen">${IC.gear}</button></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div>
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>Service<span class="bdata">DATA</span></b><small>Mobil · ${esc(S.user)}</small></div></div><button class="ibtn" id="hSet" aria-label="Einstellungen">${IC.gear}</button></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div>
   <main>
     ${isIOS && !standalone() ? `<div class="card ios-tip">${IC.alert}<div class="hint"><b>Tipp:</b> Für den Offline-Betrieb die App auf den Home-Bildschirm legen: in Safari unten auf <span class="kbd-share">${IC.share}</span> <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>. Sonst kann iOS die Daten nach einiger Zeit löschen.</div></div>` : ''}
     <button class="btn pri big" id="hNew">${IC.plus} Neue Installation erfassen</button>
