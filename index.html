@@ -548,6 +548,13 @@ body.tabpage .top h1{padding-left:6px}
 .top .brand .sun{width:40px}
 .top .brand b{display:block;font-size:19px;line-height:1.05}
 .top .brand small{line-height:1.1;margin-top:1px}
+/* Ziehen zum Aktualisieren */
+.ptr{height:0;opacity:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13.5px;font-weight:600;margin:-16px -16px 0}
+.ptr.back{transition:height .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.ptr-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--fill)}
+.ptr-ic svg{width:18px;height:18px}
+.ptr.ready{color:var(--acc)}
+.ptr.ready .ptr-ic{background:var(--yellow);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -569,7 +576,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.0';
+const VERSION = '4.1';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -840,7 +847,7 @@ applyTheme(curTheme());
 async function route() {
   const [v, id, sub, sub2] = location.hash.slice(2).split('/');
   closeScanner(); if (LV) { LV.done = null; closeLive(); }
-  document.body.classList.remove('tabpage');
+  document.body.classList.remove('tabpage'); PTR?.abort(); PTR = null;
   if (!S.user) return renderWelcome();
   if (v === 'e' && id) {
     if (!S.cur || S.cur.id !== id) { S.cur = await erfGet(id); if (!S.cur) { location.hash = '#/'; return; } }
@@ -890,6 +897,31 @@ function addTabbar(on) {
 }
 async function newInstallFlow() { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'neu') return newInstallFlow(); go(k === 'home' ? '#/' : '#/' + k); });
+
+/* ---------------- Ziehen zum Aktualisieren (Startseite) ----------------
+   Ganz oben nach unten ziehen und loslassen = wie ein Tipp auf „Aktualisieren“.
+   Ausgelöst im touchend, damit iOS die Dateiauswahl als Nutzeraktion zulässt. */
+let PTR = null;
+function wirePull() {
+  PTR?.abort(); PTR = new AbortController(); const sig = { signal: PTR.signal, passive: true };
+  const btn = () => $('#fileChip') || $('#cloudChip');
+  if (!btn()) return;
+  const el = document.createElement('div'); el.className = 'ptr'; el.innerHTML = `<span class="ptr-ic">${IC.dl}</span><span class="ptr-t">Zum Aktualisieren ziehen</span>`;
+  $('#app > main')?.prepend(el);
+  const TH = 80; let y0 = null, dy = 0, ready = false;
+  const set = d => { const h = Math.min(110, d * .55); el.style.height = h + 'px'; el.style.opacity = Math.min(1, d / TH); $('.ptr-ic', el).style.transform = `rotate(${Math.min(180, d / TH * 180)}deg)`; };
+  document.addEventListener('touchstart', e => { y0 = (scrollY <= 0 && e.touches.length === 1 && !$('.sheet-bg') && !LV) ? e.touches[0].clientY : null; dy = 0; ready = false; }, sig);
+  document.addEventListener('touchmove', e => {
+    if (y0 == null) return; dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || scrollY > 0) { set(0); return; }
+    set(dy); const r = dy > TH; if (r !== ready) { ready = r; el.classList.toggle('ready', r); $('.ptr-t', el).textContent = r ? 'Loslassen zum Aktualisieren' : 'Zum Aktualisieren ziehen'; if (r && navigator.vibrate) navigator.vibrate(8); }
+  }, sig);
+  document.addEventListener('touchend', () => {
+    if (y0 == null) return; y0 = null;
+    el.classList.add('back'); set(0); setTimeout(() => el.classList.remove('back'), 300);
+    if (ready) { ready = false; el.classList.remove('ready'); $('.ptr-t', el).textContent = 'Zum Aktualisieren ziehen'; btn()?.click(); }
+  }, sig);
+}
 
 /* ---------------- Startseite (aufgebaut wie die Startseite am PC) ---------------- */
 const addDaysM = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
@@ -955,7 +987,7 @@ async function renderHome() {
     ${!S.stamm && !cloudCfgOk() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Noch keine Daten aus ServiceDATA geladen. Mit der Datei kennt die App eure Produkte, Locations und Einsätze.</div><button class="btn" id="hStamm">${IC.dl} Daten aus ServiceDATA laden</button></div>` : ''}
     <div class="foot">ServiceDATA Mobil ${VERSION}${S.stamm && S.stamm.quelle !== 'cloud' ? ` · Daten vom ${esc(fmtDT(S.stamm.erstelltAm))}` : ''}</div>
   </main>`;
-  wireCloudChip(); addTabbar('home');
+  wireCloudChip(); addTabbar('home'); wirePull();
   $('#fileChip') && ($('#fileChip').onclick = async () => { if (await importStamm()) renderHome(); });
   $('#hNew').onclick = newInstallFlow;
   $('#hLogin') && ($('#hLogin').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
@@ -2809,7 +2841,7 @@ Object.assign(EN, { 'Heute': 'Today', 'Diese Woche': 'This week', 'Nächste Woch
   'Keine Installationen in Bearbeitung.': 'No installations in progress.', 'Nichts vorhanden': 'Nothing there', 'Ohne Location': 'No location' });
 EN_RX.unshift([/^(Guten Morgen|Hallo|Guten Abend), (.*)$/, (m, g, n) => ({ 'Guten Morgen': 'Good morning', 'Hallo': 'Hello', 'Guten Abend': 'Good evening' }[g]) + ', ' + n],
   [/^(.+) · Deine Einsätze$/, '$1 · Your jobs'], [/^(\d+) Maschinen( · .+)$/, (m, n, r) => n + (n === '1' ? ' machine' : ' machines') + r.replace(' · Order ', ' · order ')], [/^\+ (\d+) weitere$/, '+ $1 more']);
-Object.assign(EN, { 'Aktualisieren': 'Refresh', 'Daten aktualisieren': 'Refresh data', 'Start': 'Home', 'Erfassen': 'Capture', 'Schritt für Schritt, vom Typenschild bis zum Plan': 'Step by step, from type plate to floor plan',
+Object.assign(EN, { 'Zum Aktualisieren ziehen': 'Pull to refresh', 'Loslassen zum Aktualisieren': 'Release to refresh', 'Aktualisieren': 'Refresh', 'Daten aktualisieren': 'Refresh data', 'Start': 'Home', 'Erfassen': 'Capture', 'Schritt für Schritt, vom Typenschild bis zum Plan': 'Step by step, from type plate to floor plan',
   'Noch keine Installationen geladen.': 'No installations loaded yet.', 'Lade die Daten aus ServiceDATA in den Einstellungen.': 'Load the data from ServiceDATA in Settings.' });
 function trText(s) {
   const k = s.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÄÖÜäöüß]/.test(k)) return null;
