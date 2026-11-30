@@ -364,6 +364,50 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .lang-seg{grid-template-columns:1fr 1fr}
 .lang-seg button{min-height:48px}
 .theme-seg button.on{background:var(--yellow);color:var(--ink)}
+/* Geführte Erfassung (Setup-Assistent) */
+.prog{height:4px;border-radius:2px;background:var(--top-soft);margin:8px 2px 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--yellow);border-radius:2px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.setup-h{margin:4px 4px 14px}
+.setup-h .setup-n{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acc)}
+.setup-h h2{font-size:25px;line-height:1.2;margin:4px 0 6px;font-weight:800;letter-spacing:-.2px}
+.setup-h p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.sw-hero{text-align:center;padding:18px 8px 6px}
+.sw-hero .ki{width:64px;height:64px;border-radius:18px;background:var(--yellow);color:var(--ink);display:grid;place-items:center;margin:0 auto 12px}
+.sw-hero .ki svg{width:34px;height:34px}
+.sw-hero h2{font-size:27px;margin:0 0 6px;font-weight:800}
+.sw-hero p{margin:0 auto;max-width:420px;color:var(--muted);font-size:15.5px;line-height:1.45}
+.sw-list{list-style:none;margin:18px 0 6px;padding:0}
+.sw-list li{display:flex;gap:14px;align-items:flex-start;padding:12px 6px;border-bottom:1px solid var(--line)}
+.sw-list li:last-child{border-bottom:0}
+.sw-list .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--soft);border:1px solid var(--bd);display:grid;place-items:center;font-weight:800;font-size:14px}
+.sw-list b{display:block;font-size:16px}
+.sw-list small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35;margin-top:2px}
+.sw-list li.ok .n{background:var(--green);border-color:var(--green);color:#fff}
+/* Aufstellplan */
+.plan-host{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--bd);background:#fbfbf8;height:min(56vh,520px);height:min(56dvh,520px)}
+.plan-svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.plan-svg .obj{cursor:grab}
+.plan-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.plz{width:42px;height:42px;border-radius:12px;border:1px solid rgba(2,38,82,.25);background:rgba(255,255,255,.92);color:#022652;font-size:22px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.plz svg{width:20px;height:20px}
+.plan-legend{position:absolute;left:8px;bottom:8px;font-size:11.5px;color:#4b5563;background:rgba(255,255,255,.85);border-radius:8px;padding:3px 7px;display:flex;align-items:center;gap:6px;pointer-events:none}
+.plun{margin-bottom:10px}
+.plun .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}
+.plun .chips::-webkit-scrollbar{display:none}
+.plun .chip{flex:none}
+.setup-h.compact{margin-bottom:10px}.setup-h.compact h2{font-size:21px;margin-bottom:0}.setup-h.compact p{display:none}
+.plchip b{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--yellow);color:var(--ink);font-size:12px;margin-right:4px;padding:0 4px}
+.plsel{margin-top:10px;min-height:62px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.plsel-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.plsel-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plsel-t span{color:var(--muted);font-size:13px}
+.pltools{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px}
+.plb{border:1px solid var(--bd);background:var(--soft);border-radius:12px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;padding:6px 4px}
+.plb svg{width:22px;height:22px}
+.plb.danger{color:var(--red)}
+.plb:active{transform:scale(.96)}
+.plan-mini{display:block;width:100%;background:#fbfbf8;border-radius:12px;border:1px solid var(--bd)}
+.plan-prev{display:block;width:100%;margin-top:12px;padding:0;border:0;background:none}
 </style>
 </head>
 <body>
@@ -385,7 +429,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.10';
+const VERSION = '3.11';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -462,7 +506,16 @@ const erfDel = id => tx('erf', 'readwrite', s => s.delete(id));
 
 /* ---------------- Zustand ---------------- */
 const S = { user: '', stamm: null, cur: null, saveT: null, urls: new Map() };
-const STEPS = [['ort', 'Ort'], ['maschinen', 'Maschinen'], ['fotos', 'Fotos'], ['kontakt', 'Kontakt'], ['abschluss', 'Abschluss']];
+const STEPS = [['ort', 'Ort'], ['kontakt', 'Kontakt'], ['maschinen', 'Maschinen'], ['fotos', 'Fotos'], ['plan', 'Plan'], ['abschluss', 'Abschluss']];
+// Geführte Erfassung: Überschrift, Erklärung, Kurztext für die Übersicht
+const STEP_INFO = {
+  ort: ['Wo wird installiert?', 'Location, Datum und Techniker. Bei bekannten Locations füllt die App Land und Floor selbst aus.', 'Location, Datum, Bank und Techniker'],
+  kontakt: ['Wer ist vor Ort zuständig?', 'Ansprechpartner der Location. Bekannte Kontakte übernimmst du mit einem Tipp.', 'Ansprechpartner mit Telefon und E-Mail'],
+  maschinen: ['Maschinen erfassen', 'Kamera in der LiveView auf jedes Typenschild halten. Gehäuse, Seriennummer und Software werden gelesen. Progressives kommen darunter.', 'Typenschilder scannen, Software, Progressives'],
+  fotos: ['Fotos der Installation', 'Gesamtansicht, Bank, Verkabelung. Fotos einzelner Maschinen hängen schon an der Maschine.', 'Gesamtansicht und Details'],
+  plan: ['Aufstellplan legen', 'Maschine antippen, dann im Plan an ihren Platz ziehen. Mit zwei Fingern zoomen und verschieben.', 'Maschinen antippen und an ihren Platz ziehen'],
+  abschluss: ['Prüfen und senden', 'Status setzen, Notizen ergänzen und die Erfassung an ServiceDATA senden.', 'Status, Notizen, an ServiceDATA senden'],
+};
 const STATUS = { installiert: 'Installiert', geplant: 'Geplant', stoerung: 'Störung' };
 const LAENDER = { 'Deutschland': ['Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen', 'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern', 'Niedersachsen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen', 'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen'],
   'Österreich': ['Burgenland', 'Kärnten', 'Niederösterreich', 'Oberösterreich', 'Salzburg', 'Steiermark', 'Tirol', 'Vorarlberg', 'Wien'],
@@ -497,9 +550,9 @@ function devNums(geraete, ids) {
 const pickKat = () => sheet(`<h3>Welche Installation?</h3><p class="hint" style="margin-top:-4px">Wähle die Kategorie. Du kannst sie später im Schritt Ort noch ändern.</p>
   <div class="ktiles">${KATS.map(k => `<button class="ktile" ${k.soon ? 'disabled' : `data-close="${k.id}"`}>${k.soon ? '<span class="soon">Coming soon</span>' : ''}${k.ic}<b>${esc(k.label)}</b><small>${esc(k.desc)}</small></button>`).join('')}</div>
   <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Abbrechen</button></div>`);
-const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '' });
+const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '', plan: { objekte: [] } });
 const newErf = (daten, basis) => ({ id: uid(), erstelltAm: new Date().toISOString(), geaendertAm: new Date().toISOString(), von: S.user, basisId: basis?.id || '', basisRev: basis?.rev || 0, basis: basis ? basisSnap(basis) : null, daten, fotos: [], gesendetAm: '', gesendetStand: '' });
-const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen'];
+const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen', 'plan'];
 const pickDaten = b => { const x = {}; for (const k of DATEN_KEYS) if (b[k] !== undefined) x[k] = clone(b[k]); x.geraete = (x.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '', modell: g.modell || '', baujahr: g.baujahr || '', maschinenId: g.maschinenId || '' })); x.kontakte = (x.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })); return x; };
 const basisSnap = b => pickDaten(b);
 const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' + e.daten.bank : ''}` : 'Neue Installation';
@@ -652,6 +705,7 @@ async function route() {
     if (!S.cur || S.cur.id !== id) { S.cur = await erfGet(id); if (!S.cur) { location.hash = '#/'; return; } }
     if (sub === 'm') return renderMachine(sub2);
     if (sub === 'p') return renderProgEdit(sub2);
+    if (sub === 'start') return renderSetupStart();
     return renderErf(sub || 'ort');
   }
   await flushSave(); S.cur = null;
@@ -709,7 +763,7 @@ async function renderHome() {
   $('#hSet').onclick = () => go('#/einstellungen'); wireCloudChip();
   $('#fileChip') && ($('#fileChip').onclick = async () => { if (await importStamm()) renderHome(); });
   $('#hInst') && ($('#hInst').onclick = () => go('#/i'));
-  $('#hNew').onclick = async () => { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/ort`); };
+  $('#hNew').onclick = async () => { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); };
   $('#hLogin') && ($('#hLogin').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
   $('#hStamm') && ($('#hStamm').onclick = async () => { if (await importStamm()) renderHome(); });
   $$('[data-erf]').forEach(b => b.onclick = () => go(`#/e/${b.dataset.erf}/ort`));
@@ -724,7 +778,7 @@ async function startFrom(x, keepStatus) {
   d.techniker = uniq([...(d.techniker || []), S.user]);
   if (!keepStatus && d.status === 'geplant') d.status = 'installiert';
   d.geraete = d.geraete.map(g => ({ ...g, id: g.id || uid(), gehaeuseName: '' }));
-  const e = newErf(d, x); await erfPut(e); S.cur = e; go(`#/e/${e.id}/ort`);
+  const e = newErf(d, x); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`);
 }
 async function startPlanned(id) {
   const x = basisById(id); if (!x) return;
@@ -734,6 +788,20 @@ async function startPlanned(id) {
     <div class="btns" style="margin-top:16px"><button class="btn pri big" data-close="go">Einsatz erfassen</button><button class="btn" data-close="">Abbrechen</button></div>`);
   if (ok !== 'go') return;
   startFrom(x, false);
+}
+
+// Einstieg wie beim Einrichten einer App: Überblick über alle Schritte
+function renderSetupStart() {
+  const e = S.cur; const d = e.daten; const k = KATS.find(x => x.id === katOf(d)) || KATS[0];
+  const done = s => s !== 'abschluss' && stepOk(e, s);
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(e.basisId ? erfTitle(e) : 'Neue Installation')}</h1></div></div><main>
+    <div class="sw-hero"><div class="ki">${k.ic}</div><h2>${e.basisId ? 'Einsatz erfassen' : 'Neue Installation'}</h2><p>In 6 Schritten dokumentierst du die komplette Installation, vom Typenschild bis zum Aufstellplan. Alles wird sofort im iPhone gespeichert, auch ohne Netz.</p>
+      <div class="chips" style="justify-content:center;margin-top:12px"><span class="chip on">${esc(k.label)}</span>${d.ort ? `<span class="chip">${esc(d.ort)}</span>` : ''}${d.geraete.length ? `<span class="chip">${d.geraete.length} Maschinen</span>` : ''}</div></div>
+    <ol class="sw-list">${STEPS.map(([s], i) => `<li class="${done(s) ? 'ok' : ''}"><span class="n">${done(s) ? '✓' : i + 1}</span><div><b>${esc(STEP_INFO[s][0])}</b><small>${esc(STEP_INFO[s][2])}</small></div></li>`).join('')}</ol>
+    <p class="hint" style="text-align:center">Du kannst jederzeit oben zwischen den Schritten springen und später weitermachen.</p>
+  </main><div class="bar"><button class="btn pri" id="swGo">Los geht's</button></div>`;
+  $('#eBack').onclick = () => go('#/');
+  $('#swGo').onclick = () => { sunFun('wink'); go(`#/e/${e.id}/ort`); };
 }
 
 /* ---------------- Erfassung ---------------- */
@@ -755,11 +823,12 @@ function stepOk(e, k) {
   if (k === 'maschinen') return d.geraete.length > 0;
   if (k === 'fotos') return e.fotos.length > 0;
   if (k === 'kontakt') return d.kontakte.some(x => x.name.trim());
+  if (k === 'plan') return d.geraete.some(pInPlan) && !pUnplaced(d).length;
   return !!e.gesendetAm && erfState(e) === 'gesendet';
 }
 function head(e, step, title) {
   return `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(title || erfTitle(e))}</h1><span class="saved" id="saved">${IC.check}Gespeichert</span></div>
-  ${step ? `<div class="steps">${STEPS.map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}"><span class="n">${k === 'maschinen' ? e.daten.geraete.length : k === 'fotos' ? e.fotos.length : stepOk(e, k) ? '✓' : i + 1}</span>${l}</button>`).join('')}</div>` : ''}</div>`;
+  ${step ? `<div class="steps">${STEPS.map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}"><span class="n">${k === 'maschinen' ? e.daten.geraete.length : k === 'fotos' ? e.fotos.length : stepOk(e, k) ? '✓' : i + 1}</span>${l}</button>`).join('')}</div><div class="prog"><i style="width:${Math.round((STEPS.findIndex(s => s[0] === step) + 1) / STEPS.length * 100)}%"></i></div>` : ''}</div>`;
 }
 function wireHead(step) {
   $('#eBack').onclick = () => go(step ? '#/' : `#/e/${S.cur.id}/maschinen`);
@@ -808,6 +877,8 @@ async function renderErf(step) {
   } else if (step === 'fotos') {
     body = `<div class="btns two"><button class="btn pri big" id="pCam">${IC.cam} Foto</button><button class="btn big" id="pLib">${IC.img} Mediathek</button></div>
       <div style="margin-top:14px">${e.fotos.length ? `<div class="pgrid">${e.fotos.map(f => `<button class="ph" data-pid="${f.id}"><img alt=""><span>${esc(f.titel || '')}</span></button>`).join('')}</div>` : `<div class="empty">Noch keine Fotos. Fotos von Maschinen (z. B. Typenschild) kannst du auch direkt bei der Maschine aufnehmen.</div>`}</div>`;
+  } else if (step === 'plan') {
+    body = planStepHTML(d);
   } else if (step === 'kontakt') {
     const loc = locOf(d.ort);
     const sugg = (loc?.kontakte || []).filter(k => !d.kontakte.some(x => x.name.trim().toLowerCase() === k.name.toLowerCase()));
@@ -824,13 +895,16 @@ async function renderErf(step) {
     if (!d.geraete.length) miss.push('Keine Maschinen erfasst');
     const noSn = d.geraete.filter(g => !g.seriennummer.trim()).length; if (noSn) miss.push(`${noSn} Maschine(n) ohne Seriennummer`);
     const dup = d.geraete.map(g => g.seriennummer.trim().toUpperCase()).filter((s, i, a) => s && a.indexOf(s) !== i); if (dup.length) miss.push('Doppelte Seriennummer: ' + dup[0]);
+    const nPl = d.geraete.filter(pInPlan).length, unPl = pUnplaced(d).length;
+    if (nPl && unPl === nPl) miss.push('Kein Aufstellplan'); else if (unPl) miss.push(`${unPl} Maschine(n) nicht im Aufstellplan`);
     const st = erfState(e);
     body = `<div class="card"><h2>Status</h2><div class="seg" id="stSeg">${Object.entries(STATUS).map(([k, l]) => `<button data-st="${k}" class="st-${k} ${d.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="f" id="stoerBox" style="margin-top:12px;${d.status === 'stoerung' ? '' : 'display:none'}"><label>Was ist das Problem?</label><textarea class="inp" data-k="stoerungText" rows="3"></textarea></div>
       <div class="tgl"><span>Noch in Bearbeitung</span><label class="sw"><input type="checkbox" data-k="inBearbeitung"><span></span></label></div></div>
       <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon auf der Tastatur zum Diktieren"></textarea></div>
       <div class="f"><label>Einstellungen</label><textarea class="inp" data-k="einstellungen" placeholder="z. B. Denomination, Limits, Konfiguration"></textarea></div></div>
-      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd></dl>
+      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd>${nPl ? `<dt>Aufstellplan</dt><dd>${nPl - unPl} von ${nPl} Maschinen</dd>` : ''}</dl>
+      ${nPl - unPl ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
       <div style="margin-top:10px">${miss.length ? miss.map(m => `<div class="chk no">${IC.alert}${esc(m)}</div>`).join('') : `<div class="chk ok">${IC.check}Alles Wichtige ist erfasst</div>`}</div></div>
       ${st === 'wartet' ? `<div class="warn" style="background:rgba(120,170,255,.12);border-color:rgba(120,170,255,.4);color:var(--blue-t)">Wird automatisch gesendet, sobald das iPhone wieder Netz hat.</div>` : ''}
       ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
@@ -839,7 +913,10 @@ async function renderErf(step) {
       : `<p class="hint" style="margin-top:10px">Im Teilen-Menü den Kurzbefehl <b>„An ServiceDATA“</b> wählen, oder <b>„In Dateien sichern“</b> › <b>OneDrive</b> › <b>ServiceDATA-Austausch › eingang</b>. Ohne Netz einfach später senden, die Daten bleiben im iPhone. <a href="#/einstellungen" style="white-space:nowrap">Kurzbefehl einrichten</a></p>`}
       <button class="btn danger slim" id="xDel" style="width:100%;margin-top:20px">${IC.trash} Erfassung löschen</button>`;
   }
-  $('#app').innerHTML = head(e, step) + `<main>${body}</main>` + navBar(step);
+  const si = STEPS.findIndex(s => s[0] === step), inf = STEP_INFO[step];
+  const intro = inf ? `<div class="setup-h ${step === 'plan' && pPlaced(d).size ? 'compact' : ''}"><div class="setup-n">Schritt ${si + 1} von ${STEPS.length}</div><h2>${esc(inf[0])}</h2><p>${esc(inf[1])}</p></div>` : '';
+  S.plan?.ro?.disconnect(); S.plan = null;
+  $('#app').innerHTML = head(e, step) + `<main>${intro}${body}</main>` + navBar(step);
   wireHead(step);
   $$('[data-goto]').forEach(b => b.onclick = () => go(`#/e/${e.id}/${b.dataset.goto}`));
   const main = $('main');
@@ -863,6 +940,8 @@ async function renderErf(step) {
     $('#pCam').onclick = async () => addPhotos(await pickFiles('image/*', true, false));
     $('#pLib').onclick = async () => addPhotos(await pickFiles('image/*', false, true));
     for (const el of $$('[data-pid]')) { photoUrl(el.dataset.pid).then(u => { el.querySelector('img').src = u; }); el.onclick = () => lightbox(el.dataset.pid); }
+  } else if (step === 'plan') {
+    const host = $('.plan-host'); if (host) S.plan = new MPlan(host, d, () => markDirty());
   } else if (step === 'kontakt') {
     $$('[data-ki]').forEach(c => bindInputs(c, d.kontakte[+c.dataset.ki]));
     $$('[data-rk]').forEach(b => b.onclick = () => { d.kontakte.splice(+b.dataset.rk, 1); markDirty(); renderErf('kontakt'); });
@@ -978,6 +1057,254 @@ async function pickProduct(g) {
 }
 
 
+/* ---------------- Aufstellplan (wie am PC, für Touch) ----------------
+   Datenformat wie ServiceDATA am PC: d.plan.objekte = [{id, typ:'geraet', geraetId, x, y, rot}, {id, typ:'saeule'|'wand'|'text'|'theke', x, y, rot, w, h, text}]
+   Einheiten = cm. Gehäusegröße/-form aus dem Produktkatalog (planB, planT, planForm, imPlan).
+   Zubehör-Objekte vom PC (typ 'zubehoer') bringen _w/_h/_label/_led/_form mit; der PC entfernt die _-Felder beim Import. */
+const POBJ = { geraet: { w: 70, h: 60 }, saeule: { w: 40, h: 40 }, wand: { w: 300, h: 12 }, text: { w: 160, h: 30 }, theke: { w: 200, h: 50 } };
+const PFORMS = ['rechteck', 'abgerundet', 'trapez', 'rund', 'halbrund'];
+const pInPlan = g => prodById(g?.gehaeuseId)?.imPlan !== false;
+const pDevSize = g => { const p = prodById(g?.gehaeuseId); return { w: +p?.planB || 70, h: +p?.planT || 60 }; };
+const pDevForm = g => { const f = prodById(g?.gehaeuseId)?.planForm; return PFORMS.includes(f) ? f : 'rechteck'; };
+const rrPath = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+function shapePath(form, w, h, kind) {
+  const x = -w / 2, y = -h / 2;
+  if (form === 'abgerundet') return rrPath(x, y, w, h, Math.min(w, h) * .3);
+  if (form === 'trapez') { const i = w * .18; return `M${x + i} ${y}H${-x - i}L${-x} ${-y}H${x}Z`; }
+  if (form === 'rund') return `M${x} 0A${w / 2} ${h / 2} 0 1 0 ${-x} 0A${w / 2} ${h / 2} 0 1 0 ${x} 0Z`;
+  if (form === 'halbrund') return `M${x} ${y}H${-x}A${w / 2} ${h} 0 0 1 ${x} ${y}Z`;
+  return rrPath(x, y, w, h, { geraet: 5, led: 4, zubehoer: 7 }[kind] ?? 1.5);
+}
+let shapeSeq = 0;
+const PFONT = '-apple-system,Segoe UI,sans-serif';
+function planShapeSVG({ kind, form, w, h, label = '', sub = '', idx = 0, rot = 0, sel = false }) {
+  const stroke = sel ? '#eb0000' : '#022652'; const d = shapePath(form, w, h, kind); const cr = -(rot || 0);
+  if (kind === 'geraet') {
+    const id = 'mshp' + (++shapeSeq); const fs = Math.min(12, (w - 6) / Math.max(4, label.length) * 1.7) * (form === 'trapez' || form === 'rund' ? .82 : 1);
+    const [bx, by] = (form === 'rechteck' || form === 'halbrund') ? [-w / 2 + 8, -h / 2 + 8] : [0, -h / 2 + 8];
+    const sb = sub && sub.length > 18 ? sub.slice(0, 17) + '…' : sub;
+    return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="${sel ? '#fff3c4' : '#e6e9ee'}"/><rect x="${-w / 2}" y="${h / 2 - 9}" width="${w}" height="9" fill="#ffcc00" clip-path="url(#${id})"/><path d="M${-w / 2} ${h / 2 - 9}H${w / 2}" stroke="${stroke}" stroke-width="1" clip-path="url(#${id})"/><path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sel ? 3 : 1.5}"/>
+      <g transform="rotate(${cr})"><text y="${sb ? -4 : 2}" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="${fs}" font-weight="700" fill="#001734">${esc(label)}</text>${sb ? `<text y="9" text-anchor="middle" font-family="${PFONT}" font-size="7.5" fill="#4b5563">${esc(sb)}</text>` : ''}</g>
+      <circle cx="${bx}" cy="${by}" r="6.5" fill="#022652"/><text x="${bx}" y="${by + 2.8}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="${PFONT}" transform="rotate(${cr} ${bx} ${by})">${idx}</text>`;
+  }
+  const led = kind === 'led'; const fs = Math.max(6, Math.min(10, (Math.max(w, h) - 4) / Math.max(4, label.length) * 1.9));
+  return `<path d="${d}" fill="${led ? '#ffcc00' : '#cbced0'}" stroke="${stroke}" stroke-width="${sel ? 3 : 1.2}" ${led ? '' : 'stroke-dasharray="4 2"'}/><text text-anchor="middle" y="${fs / 3}" font-size="${fs}" font-weight="600" font-family="${PFONT}" fill="#001734" transform="rotate(${w < h ? 90 : 0})">${esc(label)}</text>`;
+}
+const planOf = d => { d.plan ||= { objekte: [] }; d.plan.objekte ||= []; return d.plan; };
+// nur lesen, ohne die Daten anzufassen (sonst gälten alte, schon gesendete Erfassungen als geändert)
+const planObjs = d => d?.plan?.objekte || [];
+function pObjSize(d, o) {
+  if (o.typ === 'geraet') { const s = pDevSize(d.geraete.find(g => g.id === o.geraetId)); return { w: o.w || s.w, h: o.h || s.h }; }
+  if (o.typ === 'zubehoer') return { w: o.w || o._w || 45, h: o.h || o._h || 45 };
+  const s = POBJ[o.typ] || POBJ.geraet; return { w: o.w || s.w, h: o.h || s.h };
+}
+function pObjShown(d, o) { if (o.typ === 'geraet') { const g = d.geraete.find(x => x.id === o.geraetId); return !!g && pInPlan(g); } return true; }
+function pObjSVG(d, o, sel) {
+  const { w, h } = pObjSize(d, o); const stroke = sel ? '#eb0000' : '#022652'; let inner = '';
+  if (o.typ === 'geraet') { const g = d.geraete.find(x => x.id === o.geraetId); inner = planShapeSVG({ kind: 'geraet', form: pDevForm(g), w, h, label: g?.seriennummer || '(ohne SN)', sub: prodName(g || {}) || '', idx: d.geraete.indexOf(g) + 1, rot: o.rot, sel }); }
+  else if (o.typ === 'zubehoer') inner = planShapeSVG({ kind: o._led ? 'led' : 'zubehoer', form: PFORMS.includes(o._form) ? o._form : 'rechteck', w, h, label: o._label || 'Zubehör', rot: o.rot, sel });
+  else if (o.typ === 'saeule') inner = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#9ca3af" stroke="${sel ? stroke : '#6b7280'}" stroke-width="${sel ? 3 : 1.5}"/><path d="M${-w / 2} ${-h / 2}L${w / 2} ${h / 2}M${w / 2} ${-h / 2}L${-w / 2} ${h / 2}" stroke="#6b7280"/>`;
+  else if (o.typ === 'wand') inner = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="#374151" stroke="${sel ? stroke : 'none'}" stroke-width="3"/>`;
+  else if (o.typ === 'theke') inner = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="#fde68a" stroke="${sel ? stroke : '#b45309'}" stroke-width="${sel ? 3 : 1.5}"/><text text-anchor="middle" y="4" font-size="12" font-family="${PFONT}" fill="#78350f">${esc(o.text || 'Theke')}</text>`;
+  else if (o.typ === 'text') inner = `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="${sel ? '#fff6d6' : 'transparent'}" stroke="${sel ? stroke : 'none'}" stroke-dasharray="4 3"/><text text-anchor="middle" y="5" font-size="${o.fs || 15}" font-weight="600" font-family="${PFONT}" fill="#001734">${esc(o.text || 'Text')}</text>`;
+  // unsichtbare, etwas größere Trefferfläche für Finger
+  const pad = 8;
+  return `<g class="obj" data-id="${esc(o.id)}" transform="translate(${o.x} ${o.y}) rotate(${o.rot || 0})"><rect x="${-w / 2 - pad}" y="${-h / 2 - pad}" width="${w + pad * 2}" height="${h + pad * 2}" fill="transparent"/>${inner}</g>`;
+}
+function pBounds(d) {
+  const o = planObjs(d).filter(x => pObjShown(d, x)); if (!o.length) return null;
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  o.forEach(b => { const { w, h } = pObjSize(d, b); const rr = Math.max(w, h) / 2 + 10; x1 = Math.min(x1, b.x - rr); y1 = Math.min(y1, b.y - rr); x2 = Math.max(x2, b.x + rr); y2 = Math.max(y2, b.y + rr); });
+  return { x1, y1, x2, y2 };
+}
+// Nur-Lese-Vorschau (Zusammenfassung, Installationsansicht)
+function planStaticSVG(d, maxH = 220) {
+  const b = pBounds(d); if (!b) return '';
+  const w = Math.max(200, b.x2 - b.x1 + 40), h = Math.max(120, b.y2 - b.y1 + 40);
+  const vb = `${(b.x1 + b.x2) / 2 - w / 2} ${(b.y1 + b.y2) / 2 - h / 2} ${w} ${h}`;
+  return `<svg class="plan-mini" data-notr viewBox="${vb}" style="max-height:${maxH}px" xmlns="http://www.w3.org/2000/svg">${planObjs(d).filter(o => pObjShown(d, o)).map(o => pObjSVG(d, o, false)).join('')}</svg>`;
+}
+const pPlaced = d => new Set(planObjs(d).filter(o => o.typ === 'geraet').map(o => o.geraetId));
+const pUnplaced = d => { const p = pPlaced(d); return d.geraete.filter(g => !p.has(g.id) && pInPlan(g)); };
+function pAutoLayout(d, kind) {
+  const devs = d.geraete.filter(pInPlan); const plan = planOf(d);
+  const keep = plan.objekte.filter(o => o.typ !== 'geraet');
+  const n = devs.length; const sz = devs.map(pDevSize); const W = Math.max(40, ...sz.map(x => x.w)), H = Math.max(30, ...sz.map(x => x.h)), gap = 4;
+  const objs = devs.map(g => ({ id: uid(), typ: 'geraet', geraetId: g.id, x: 0, y: 0, rot: 0 }));
+  const cx = 500, cy = 300;
+  if (kind === 'row') objs.forEach((o, i) => { o.x = cx - ((n - 1) * (W + gap)) / 2 + i * (W + gap); o.y = cy; });
+  if (kind === 'back2back') { const top = Math.ceil(n / 2); objs.forEach((o, i) => { const r = i < top ? 0 : 1; const k = r ? i - top : i; const cnt = r ? n - top : top; o.x = cx - ((cnt - 1) * (W + gap)) / 2 + k * (W + gap); o.y = r ? cy + H / 2 : cy - H / 2; o.rot = r ? 0 : 180; }); }
+  if (kind === 'circle' || kind === 'arc') {
+    const span = kind === 'circle' ? 360 : 180; const R = Math.max(90, (n * (W + gap)) / (span / 180 * Math.PI));
+    objs.forEach((o, i) => { const t = kind === 'circle' ? (i / n) * 360 - 90 : 180 + (n === 1 ? 90 : (i / (n - 1)) * 180); const a = t * Math.PI / 180; o.x = Math.round(cx + R * Math.cos(a)); o.y = Math.round(cy + R * Math.sin(a) + (kind === 'arc' ? R / 2 : 0)); o.rot = Math.round(t - 90); });
+  }
+  objs.forEach(o => { o.x = Math.round(o.x); o.y = Math.round(o.y); });
+  plan.objekte = [...keep, ...objs];
+}
+const PL_ICON = {
+  row: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="16" y="9" width="6" height="6" rx="1"/></svg>',
+  back2back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="8" height="6" rx="1"/><rect x="13" y="5" width="8" height="6" rx="1"/><rect x="3" y="13" width="8" height="6" rx="1"/><rect x="13" y="13" width="8" height="6" rx="1"/></svg>',
+  arc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18a9 9 0 0 1 18 0"/><circle cx="3" cy="18" r="1.5"/><circle cx="12" cy="9" r="1.5"/><circle cx="21" cy="18" r="1.5"/></svg>',
+  circle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.5"/><circle cx="20" cy="12" r="1.5"/><circle cx="12" cy="20" r="1.5"/><circle cx="4" cy="12" r="1.5"/></svg>',
+  fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  rotL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  rotR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+};
+
+class MPlan {
+  constructor(host, d, onChange) {
+    this.host = host; this.d = d; this.onChange = onChange; this.sel = null; this.pts = new Map(); this.drag = null; this.pinch = null;
+    this.svg = host.querySelector('svg'); this.vb = { x: 0, y: 0, w: 600, h: 400 };
+    this.bind(); this.fit(); this.render();
+  }
+  get objs() { return planObjs(this.d); }
+  setVB() { const v = this.vb; this.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); }
+  ar() { const r = this.svg.getBoundingClientRect(); return (r.width || 600) / (r.height || 400); }
+  fit() {
+    const b = pBounds(this.d); const ar = this.ar();
+    if (!b) { this.vb = { x: 500 - 300 * ar, y: 0, w: 600 * ar, h: 600 }; this.setVB(); return; }
+    let w = Math.max(260, b.x2 - b.x1 + 60), h = Math.max(180, b.y2 - b.y1 + 60);
+    if (w / h > ar) h = w / ar; else w = h * ar;
+    this.vb = { x: (b.x1 + b.x2) / 2 - w / 2, y: (b.y1 + b.y2) / 2 - h / 2, w, h }; this.setVB();
+  }
+  zoom(f, cx, cy) { const v = this.vb; cx ??= v.x + v.w / 2; cy ??= v.y + v.h / 2; const w = Math.min(8000, Math.max(80, v.w * f)); const k = w / v.w; this.vb = { x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k, w, h: v.h * k }; this.setVB(); }
+  pt(x, y) { const p = this.svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(this.svg.getScreenCTM().inverse()); }
+  render() {
+    const d = this.d; const ids = new Set(d.geraete.map(g => g.id));
+    if (this.objs.some(o => o.typ === 'geraet' && !ids.has(o.geraetId))) planOf(d).objekte = this.objs.filter(o => o.typ !== 'geraet' || ids.has(o.geraetId));
+    const grid = `<defs><pattern id="mgs" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#e8e8e2" stroke-width=".6"/></pattern><pattern id="mgl" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#mgs)"/><path d="M100 0H0V100" fill="none" stroke="#d6d6cf" stroke-width="1"/></pattern></defs><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#mgl)"/>`;
+    const list = this.objs.filter(o => pObjShown(d, o));
+    // Ausgewähltes Objekt zuletzt zeichnen (liegt oben)
+    list.sort((a, b) => (a.id === this.sel) - (b.id === this.sel));
+    this.svg.innerHTML = grid + list.map(o => pObjSVG(d, o, o.id === this.sel)).join('');
+    this.setVB(); this.side();
+  }
+  side() {
+    const d = this.d; const un = pUnplaced(d); const el = $('#plUn', this.host.parentNode) || $('#plUn');
+    if (el) el.innerHTML = un.length ? `<div class="lbl" style="margin:0 0 6px">Noch nicht im Plan · antippen zum Platzieren</div><div class="chips">${un.length > 1 ? `<button class="chip on" data-placeall>Alle platzieren</button>` : ''}${un.map(g => `<button class="chip plchip" data-place="${esc(g.id)}"><b>${d.geraete.indexOf(g) + 1}</b> ${esc(g.seriennummer || prodName(g) || 'ohne SN')}</button>`).join('')}</div>`
+      : (d.geraete.some(pInPlan) ? `<div class="chk ok" style="padding:2px 0">${IC.check}Alle Maschinen sind im Plan</div>` : '');
+    const o = this.objs.find(x => x.id === this.sel); const sb = $('#plSel');
+    if (sb) {
+      if (!o) { sb.innerHTML = `<div class="hint" style="text-align:center">Objekt antippen, um es zu drehen oder zu entfernen. Mit zwei Fingern zoomen.</div>`; }
+      else {
+        const g = o.typ === 'geraet' ? d.geraete.find(x => x.id === o.geraetId) : null;
+        const name = g ? `${d.geraete.indexOf(g) + 1} · ${g.seriennummer || prodName(g) || 'Maschine'}` : o.typ === 'zubehoer' ? (o._label || 'Zubehör') : { saeule: 'Säule', wand: 'Wand', text: o.text || 'Text', theke: o.text || 'Theke / Kasse' }[o.typ];
+        sb.innerHTML = `<div class="plsel-t"><b>${esc(name)}</b><span>${Math.round(o.rot || 0)}°</span></div><div class="pltools">
+          <button class="plb" data-r="-45">${PL_ICON.rotL}<span>45°</span></button><button class="plb" data-r="45">${PL_ICON.rotR}<span>45°</span></button><button class="plb" data-r="90">${PL_ICON.rotR}<span>90°</span></button><button class="plb" data-r="180"><b style="font-size:15px">180°</b><span>Wenden</span></button>
+          ${['text', 'theke'].includes(o.typ) ? `<button class="plb" data-ren>${IC.edit}<span>Text</span></button>` : ''}${['wand', 'theke'].includes(o.typ) ? `<button class="plb" data-len>${PL_ICON.row}<span>Länge</span></button>` : ''}
+          <button class="plb danger" data-del>${IC.trash}<span>${['geraet', 'zubehoer'].includes(o.typ) ? 'Raus' : 'Löschen'}</span></button></div>`;
+      }
+    }
+  }
+  change() { this.render(); this.onChange(); }
+  freeSpot() {
+    const devs = this.objs.filter(o => o.typ === 'geraet' && pObjShown(this.d, o));
+    if (!devs.length) return { x: Math.round(this.vb.x + this.vb.w / 2), y: Math.round(this.vb.y + this.vb.h / 2), rot: 0 };
+    const last = devs[devs.length - 1]; const a = (last.rot || 0) * Math.PI / 180; const step = pObjSize(this.d, last).w + 4;
+    return { x: Math.round(last.x + Math.cos(a) * step), y: Math.round(last.y + Math.sin(a) * step), rot: last.rot || 0 };
+  }
+  place(g, silent) {
+    if (this.objs.some(o => o.geraetId === g.id)) return;
+    const s = this.freeSpot(); const o = { id: uid(), typ: 'geraet', geraetId: g.id, x: s.x, y: s.y, rot: s.rot };
+    planOf(this.d).objekte.push(o); if (!silent) { this.sel = o.id; this.ensureVisible(o); this.change(); }
+  }
+  ensureVisible(o) { const v = this.vb, m = 50; if (o.x < v.x + m || o.x > v.x + v.w - m || o.y < v.y + m || o.y > v.y + v.h - m) { this.render(); this.fit(); } }
+  add(typ) {
+    const s = POBJ[typ]; const o = { id: uid(), typ, x: Math.round(this.vb.x + this.vb.w / 2), y: Math.round(this.vb.y + this.vb.h / 2), rot: 0, w: s.w, h: s.h };
+    if (typ === 'text') o.text = 'Gang / Bereich'; if (typ === 'theke') o.text = 'Kasse';
+    planOf(this.d).objekte.push(o); this.sel = o.id; this.change();
+  }
+  async tool(b) {
+    const d = this.d;
+    if (b.dataset.place) { const g = d.geraete.find(x => x.id === b.dataset.place); if (g) this.place(g); return; }
+    if (b.hasAttribute('data-placeall')) { pUnplaced(d).forEach(g => this.place(g, true)); this.sel = null; this.render(); this.fit(); this.onChange(); return; }
+    if (b.dataset.lay) {
+      if (!d.geraete.some(pInPlan)) return toast('Zuerst Maschinen erfassen', true);
+      if (this.objs.some(o => o.typ === 'geraet') && !await confirmSheet('Maschinen neu anordnen?', 'Alle Maschinen werden in der gewählten Form neu gelegt. Säulen, Wände und Texte bleiben, wo sie sind.', 'Neu anordnen')) return;
+      pAutoLayout(d, b.dataset.lay); this.sel = null; this.render(); this.fit(); this.onChange(); sunFun('wink'); return;
+    }
+    if (b.dataset.add) return this.add(b.dataset.add);
+    if (b.hasAttribute('data-fit')) { this.fit(); return; }
+    if (b.dataset.zoom) { this.zoom(+b.dataset.zoom); return; }
+    const o = this.objs.find(x => x.id === this.sel); if (!o) return;
+    if (b.dataset.r) { o.rot = (((o.rot || 0) + +b.dataset.r) % 360 + 360) % 360; this.change(); }
+    else if (b.hasAttribute('data-del')) { planOf(d).objekte = this.objs.filter(x => x !== o); this.sel = null; this.change(); }
+    else if (b.hasAttribute('data-ren') || b.hasAttribute('data-len')) {
+      const len = b.hasAttribute('data-len');
+      const v = await sheet(`<h3>${len ? 'Länge in cm' : 'Beschriftung'}</h3><div class="f"><input class="inp" id="plT" ${len ? 'type="number" inputmode="numeric" min="10" step="10"' : ''} value="${esc(len ? pObjSize(d, o).w : (o.text || ''))}" enterkeyhint="done"></div><div class="btns"><button class="btn pri" id="plOk">Übernehmen</button><button class="btn" data-close="">Abbrechen</button></div>`,
+        (el, close) => { const i = $('#plT', el); setTimeout(() => { i.focus(); i.select(); }, 60); const ok = () => close('v:' + i.value); $('#plOk', el).onclick = ok; i.onkeydown = ev => { if (ev.key === 'Enter') ok(); }; });
+      if (v == null) return; const val = v.slice(2);
+      if (len) { const n = Math.round(+val); if (n >= 10) o.w = Math.min(5000, n); } else o.text = val.trim();
+      this.change();
+    }
+  }
+  bind() {
+    const svg = this.svg;
+    svg.addEventListener('pointerdown', e => {
+      try { svg.setPointerCapture(e.pointerId); } catch { }
+      this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pts.size === 2) {
+        // zweiter Finger: Ziehen abbrechen, Zoomen/Verschieben beginnen
+        if (this.drag?.o && this.drag.moved) { this.drag.o.x = this.drag.ox; this.drag.o.y = this.drag.oy; this.render(); }
+        this.drag = null; const [a, b] = [...this.pts.values()];
+        this.pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, w0: this.pt((a.x + b.x) / 2, (a.y + b.y) / 2), vb0: { ...this.vb } };
+        return;
+      }
+      if (this.pts.size > 2) return;
+      const g = e.target.closest('.obj'); const p = this.pt(e.clientX, e.clientY);
+      if (g) {
+        const o = this.objs.find(x => x.id === g.dataset.id); if (!o) return;
+        if (this.sel !== o.id) { this.sel = o.id; this.render(); }
+        this.drag = { o, dx: p.x - o.x, dy: p.y - o.y, ox: o.x, oy: o.y, sx: e.clientX, sy: e.clientY, moved: false };
+      } else this.drag = { pan: true, sx: e.clientX, sy: e.clientY, vb: { ...this.vb }, moved: false };
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!this.pts.has(e.pointerId)) return;
+      this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch && this.pts.size >= 2) {
+        const [a, b] = [...this.pts.values()]; const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const v0 = this.pinch.vb0; const w = Math.min(8000, Math.max(80, v0.w * this.pinch.d0 / dist)); const h = w * v0.h / v0.w;
+        const r = svg.getBoundingClientRect();
+        this.vb = { x: this.pinch.w0.x - (mx - r.left) / r.width * w, y: this.pinch.w0.y - (my - r.top) / r.height * h, w, h }; this.setVB(); return;
+      }
+      const dr = this.drag; if (!dr) return;
+      if (!dr.moved && Math.hypot(e.clientX - dr.sx, e.clientY - dr.sy) < 6) return;
+      dr.moved = true;
+      if (dr.pan) { const r = svg.getBoundingClientRect(); const k = this.vb.w / r.width; this.vb.x = dr.vb.x - (e.clientX - dr.sx) * k; this.vb.y = dr.vb.y - (e.clientY - dr.sy) * k; this.setVB(); return; }
+      const p = this.pt(e.clientX, e.clientY); const x = Math.round((p.x - dr.dx) / 5) * 5, y = Math.round((p.y - dr.dy) / 5) * 5;
+      dr.o.x = x; dr.o.y = y; svg.querySelector(`[data-id="${CSS.escape(dr.o.id)}"]`)?.setAttribute('transform', `translate(${x} ${y}) rotate(${dr.o.rot || 0})`);
+    });
+    const end = e => {
+      this.pts.delete(e.pointerId);
+      if (this.pinch) { if (this.pts.size < 2) { this.pinch = null; this.drag = null; } return; }
+      const dr = this.drag; this.drag = null; if (!dr) return;
+      if (dr.pan && !dr.moved && this.sel) { this.sel = null; this.render(); }
+      if (dr.o && dr.moved) { this.side(); this.onChange(); }
+      // Doppeltipp auf ein Objekt dreht um 90°
+      if (dr.o && !dr.moved) { const now = Date.now(); if (this.lastTap?.id === dr.o.id && now - this.lastTap.t < 350 && !['text', 'theke'].includes(dr.o.typ)) { dr.o.rot = ((dr.o.rot || 0) + 90) % 360; this.lastTap = null; this.change(); } else this.lastTap = { id: dr.o.id, t: now }; }
+    };
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    svg.addEventListener('wheel', e => { e.preventDefault(); const p = this.pt(e.clientX, e.clientY); this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, p.x, p.y); }, { passive: false });
+    // Safari-Gesten (Pinch) nicht an die Seite weitergeben
+    svg.addEventListener('gesturestart', e => e.preventDefault());
+    this.host.parentNode.addEventListener('click', e => { const b = e.target.closest('[data-place],[data-placeall],[data-lay],[data-add],[data-fit],[data-zoom],[data-r],[data-del],[data-ren],[data-len]'); if (b) this.tool(b); });
+    this.ro = new ResizeObserver(() => { const ar = this.ar(); const v = this.vb; const cx = v.x + v.w / 2; v.w = v.h * ar; v.x = cx - v.w / 2; this.setVB(); }); this.ro.observe(svg);
+  }
+}
+function planStepHTML(d) {
+  if (!d.geraete.length) return `<div class="empty">Noch keine Maschinen erfasst. Der Plan wird aus den erfassten Maschinen gelegt.</div><button class="btn pri big" data-goto="maschinen">${IC.machine} Zu den Maschinen</button>`;
+  if (!d.geraete.some(pInPlan)) return `<div class="empty">Die erfassten Gehäuse erscheinen laut Produktkatalog nicht im Aufstellplan.</div>`;
+  return `<div id="plUn" class="plun"></div>
+    <div class="plan-host"><svg class="plan-svg" data-notr xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="plan-zoom"><button class="plz" data-zoom="0.8" aria-label="Vergrößern">+</button><button class="plz" data-zoom="1.25" aria-label="Verkleinern">−</button><button class="plz" data-fit aria-label="Einpassen">${PL_ICON.fit}</button></div>
+      <div class="plan-legend"><svg width="30" height="16"><rect x="1" y="1" width="28" height="14" rx="3" fill="#e6e9ee" stroke="#022652" stroke-width="1.2"/><rect x="1" y="11" width="28" height="4" fill="#ffcc00" stroke="#022652" stroke-width=".8"/></svg> Gelbe Kante = Spielerseite</div></div>
+    <div id="plSel" class="plsel"></div>
+    <div class="lbl" style="margin:14px 2px 6px">Schnell anordnen</div>
+    <div class="pltools">${[['row', 'Reihe'], ['back2back', 'Doppelreihe'], ['arc', 'Bogen'], ['circle', 'Kreis']].map(([k, l]) => `<button class="plb" data-lay="${k}">${PL_ICON[k]}<span>${l}</span></button>`).join('')}</div>
+    <div class="lbl" style="margin:14px 2px 6px">Hinzufügen</div>
+    <div class="chips"><button class="chip" data-add="saeule">+ Säule</button><button class="chip" data-add="wand">+ Wand</button><button class="chip" data-add="theke">+ Kasse / Theke</button><button class="chip" data-add="text">+ Text</button></div>`;
+}
+
 /* ---------------- Progressives (MII, Gaming Arts) / Magie-Jackpotcontroller ---------------- */
 const progKind = d => katOf(d) === 'magie' ? 'jpc' : 'progs';
 const progTitle = (d, p, n) => progKind(d) === 'jpc' ? `Jackpotcontroller ${n + 1}${p.modell ? ' · ' + p.modell : ''}` : `Progressive ${n + 1}${p.name ? ' · ' + p.name : ''}`;
@@ -1090,6 +1417,7 @@ async function renderInstall(id, hl) {
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
     ${(x.geraete || []).map((g, i) => { const p = prodById(g.gehaeuseId); return `<div class="mcard" ${isHl(g) ? 'style="border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,204,0,.35)" data-hl' : ''}><span class="num">${i + 1}</span><span class="thumb">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="t1">${esc(p?.name || g.gehaeuseName || 'Gehäuse unbekannt')}</div>
       <div class="kv"><span>SN <b>${esc(g.seriennummer || '–')}</b></span>${g.spiel ? `<span>Spiel <b>${esc(spielLabel(g.spiel))}</b></span>` : ''}${g.software ? `<span>${g.spiel || katOf(x) === 'gamingarts' ? 'Version' : 'SW'} <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}</div>${g.notiz ? `<div class="kv">${esc(g.notiz)}</div>` : ''}</span></div>`; }).join('') || '<div class="empty">Keine Maschinen</div>'}
+    ${(x.plan?.objekte || []).length && planStaticSVG(x) ? `<div class="card"><h2>Aufstellplan</h2>${planStaticSVG(x, 320)}</div>` : ''}
     ${(x.zubehoer || []).length ? `<div class="card"><h2>LED / Zubehör</h2>${x.zubehoer.map(z => `<div class="chk ok" style="padding:4px 0">${IC.check}${esc((z.anzahl > 1 ? z.anzahl + '× ' : '') + (z.name || 'Produkt'))}${z.seriennummer ? ' · SN ' + esc(z.seriennummer) : ''}</div>`).join('')}</div>` : ''}
     ${progViewHTML(x)}
     ${(x.kontakte || []).length ? `<div class="sec-t">Ansprechpartner</div>${x.kontakte.map(k => `<div class="card" style="padding:12px 14px"><div style="font-weight:700">${esc(k.name || '–')}</div>${k.rolle ? `<div class="hint">${esc(k.rolle)}</div>` : ''}
@@ -1901,7 +2229,7 @@ function buildStamm(cache) {
   const allP = Object.values(cache.prod).map(x => x.d);
   const pName = id => allP.find(p => p.id === id)?.name || '';
   const prods = allP.filter(p => !p.geloescht && artOfP(p, cats) === 'gehaeuse').sort((a, b) => (a.pos ?? 1e6) - (b.pos ?? 1e6) || (a.name || '').localeCompare(b.name || '', 'de'));
-  const produkte = prods.map(p => ({ id: p.id, name: p.name || '', herstellerBez: p.herstellerBez || '', kategorie: catLabelP(p.kategorie || 'gehaeuse', cats), plattform: p.plattform === 'magie' ? 'magie' : 'mii', bild: cache.img[p.id]?.url || '' }));
+  const produkte = prods.map(p => ({ id: p.id, name: p.name || '', herstellerBez: p.herstellerBez || '', kategorie: catLabelP(p.kategorie || 'gehaeuse', cats), plattform: p.plattform === 'magie' ? 'magie' : 'mii', planB: +p.planB || null, planT: +p.planT || null, planForm: p.planForm || '', imPlan: p.imPlan !== false, bild: cache.img[p.id]?.url || '' }));
   const techsOf = i => (Array.isArray(i.techniker) ? i.techniker : (i.techniker ? [i.techniker] : [])).map(t => String(t).trim()).filter(Boolean);
   const insts = Object.entries(cache.inst).map(([dir, x]) => ({ ...x.d, _dir: dir, _fotosId: x.fotosId })).filter(i => !i.geloescht).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   const st = i => ['geplant', 'installiert', 'stoerung'].includes(i.status) ? i.status : 'installiert';
@@ -1923,6 +2251,7 @@ function buildStamm(cache) {
     kontakte: (i.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })),
     geraete: (i.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', gehaeuseName: g.gehaeuseId && !prods.some(p => p.id === g.gehaeuseId) ? pName(g.gehaeuseId) : '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '' })),
     zubehoer: (i.zubehoer || []).map(z => ({ name: pName(z.produktId), anzahl: Math.max(1, Math.floor(+z.anzahl || 1)), seriennummer: z.seriennummer || '' })),
+    plan: { objekte: (i.plan?.objekte || []).map(o => o.typ === 'zubehoer' ? { ...o, _label: pName((i.zubehoer || []).find(z => z.id === o.zubehoerId)?.produktId) || 'Zubehör' } : o) },
     fotos: [], fotosAnzahl: (i.fotos || []).length, fotosId: i._fotosId || '', fotosTitel: Object.fromEntries((i.fotos || []).map(f => [f.datei, f.titel || '']))
   });
   const from = (() => { const d = new Date(); d.setDate(d.getDate() - 14); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })();
@@ -2249,6 +2578,34 @@ EN_RX.unshift(
   [/^(Alle|Keine) auswählen$/, (m, a) => a === 'Alle' ? 'Select all' : 'Select none'],
   [/^Maschinen (.+)$/, 'Machines $1'],
   [/^(\d+) Fotos?$/, (m, n) => n + (n === '1' ? ' photo' : ' photos')],
+);
+// Geführte Erfassung und Aufstellplan (3.11)
+Object.assign(EN, {
+  'Plan': 'Layout', 'Weiter: Plan': 'Next: Layout', 'Weiter: Kontakt': 'Next: Contact',
+  'Wo wird installiert?': 'Where is the installation?', 'Location, Datum und Techniker. Bei bekannten Locations füllt die App Land und Floor selbst aus.': 'Location, date and technicians. For known locations the app fills in country and floor by itself.', 'Location, Datum, Bank und Techniker': 'Location, date, bank and technicians',
+  'Wer ist vor Ort zuständig?': 'Who is responsible on site?', 'Ansprechpartner der Location. Bekannte Kontakte übernimmst du mit einem Tipp.': 'Contacts at the location. Tap a known contact to add it.', 'Ansprechpartner mit Telefon und E-Mail': 'Contacts with phone and email',
+  'Maschinen erfassen': 'Capture machines', 'Kamera in der LiveView auf jedes Typenschild halten. Gehäuse, Seriennummer und Software werden gelesen. Progressives kommen darunter.': 'Point the camera in LiveView at each type plate. Cabinet, serial number and software are read. Progressives go below.', 'Typenschilder scannen, Software, Progressives': 'Scan type plates, software, progressives',
+  'Fotos der Installation': 'Photos of the installation', 'Gesamtansicht, Bank, Verkabelung. Fotos einzelner Maschinen hängen schon an der Maschine.': 'Overview, bank, cabling. Photos of single machines are already attached to the machine.', 'Gesamtansicht und Details': 'Overview and details',
+  'Aufstellplan legen': 'Lay out the floor plan', 'Maschine antippen, dann im Plan an ihren Platz ziehen. Mit zwei Fingern zoomen und verschieben.': 'Tap a machine, then drag it to its place in the plan. Use two fingers to zoom and pan.', 'Maschinen antippen und an ihren Platz ziehen': 'Tap machines and drag them into place',
+  'Prüfen und senden': 'Check and send', 'Status setzen, Notizen ergänzen und die Erfassung an ServiceDATA senden.': 'Set the status, add notes and send the entry to ServiceDATA.', 'Status, Notizen, an ServiceDATA senden': 'Status, notes, send to ServiceDATA',
+  'In 6 Schritten dokumentierst du die komplette Installation, vom Typenschild bis zum Aufstellplan. Alles wird sofort im iPhone gespeichert, auch ohne Netz.': 'In 6 steps you document the complete installation, from the type plate to the floor plan. Everything is saved on the iPhone right away, even offline.',
+  'Du kannst jederzeit oben zwischen den Schritten springen und später weitermachen.': 'You can jump between the steps at the top at any time and continue later.',
+  'Noch nicht im Plan · antippen zum Platzieren': 'Not in the plan yet · tap to place', 'Alle platzieren': 'Place all', 'Alle Maschinen sind im Plan': 'All machines are in the plan',
+  'Objekt antippen, um es zu drehen oder zu entfernen. Mit zwei Fingern zoomen.': 'Tap an object to rotate or remove it. Use two fingers to zoom.',
+  'Wenden': 'Turn', 'Text': 'Text', 'Länge': 'Length', 'Raus': 'Remove', 'Säule': 'Pillar', 'Wand': 'Wall', 'Theke / Kasse': 'Counter / cash desk', 'Zubehör': 'Accessory', 'Maschine': 'Machine',
+  'Schnell anordnen': 'Quick arrange', 'Reihe': 'Row', 'Doppelreihe': 'Double row', 'Bogen': 'Arc', 'Kreis': 'Circle',
+  '+ Säule': '+ Pillar', '+ Wand': '+ Wall', '+ Kasse / Theke': '+ Cash desk / counter', '+ Text': '+ Text', 'Gelbe Kante = Spielerseite': 'Yellow edge = player side',
+  'Vergrößern': 'Zoom in', 'Verkleinern': 'Zoom out', 'Einpassen': 'Fit', 'Maschinen neu anordnen?': 'Rearrange machines?',
+  'Alle Maschinen werden in der gewählten Form neu gelegt. Säulen, Wände und Texte bleiben, wo sie sind.': 'All machines are laid out again in the chosen shape. Pillars, walls and texts stay where they are.',
+  'Neu anordnen': 'Rearrange', 'Länge in cm': 'Length in cm', 'Beschriftung': 'Label', 'Zuerst Maschinen erfassen': 'Capture machines first',
+  'Noch keine Maschinen erfasst. Der Plan wird aus den erfassten Maschinen gelegt.': 'No machines captured yet. The plan is laid out from the captured machines.', 'Zu den Maschinen': 'Go to machines',
+  'Die erfassten Gehäuse erscheinen laut Produktkatalog nicht im Aufstellplan.': 'According to the product catalogue, the captured cabinets do not appear in the floor plan.',
+  'Kein Aufstellplan': 'No floor plan', 'Aufstellplan': 'Floor plan', 'Aufstellplan bearbeiten': 'Edit floor plan',
+});
+EN_RX.unshift(
+  [/^Schritt (\d+) von (\d+)$/, 'Step $1 of $2'],
+  [/^(\d+) Maschine\(n\) nicht im Aufstellplan$/, '$1 machine(s) not in the floor plan'],
+  [/^(\d+) von (\d+) Maschinen$/, '$1 of $2 machines'],
 );
 function trText(s) {
   const k = s.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÄÖÜäöüß]/.test(k)) return null;
