@@ -555,6 +555,8 @@ body.tabpage .top h1{padding-left:6px}
 .ptr-ic svg{width:18px;height:18px}
 .ptr.ready{color:var(--acc)}
 .ptr.ready .ptr-ic{background:var(--yellow);color:var(--ink)}
+/* Mobil 4.2: mehr Abstand zwischen Kopfzeile und Begrüßung */
+.hgreet{margin-top:24px}
 </style>
 </head>
 <body>
@@ -576,7 +578,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.1';
+const VERSION = '4.2';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
