@@ -408,6 +408,146 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .plb:active{transform:scale(.96)}
 .plan-mini{display:block;width:100%;background:#fbfbf8;border-radius:12px;border:1px solid var(--bd)}
 .plan-prev{display:block;width:100%;margin-top:12px;padding:0;border:0;background:none}
+/* Startseite wie am PC */
+.hgreet{margin:4px 4px 14px}.hgreet h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.2px}.hgreet div{color:var(--muted);font-size:14.5px;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text)}
+.kpi b{font-size:24px;line-height:1.1}.kpi span{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;line-height:1.2}
+.kpi.bb b{color:var(--orange)}.kpi.st b{color:var(--red)}
+.hsec{margin-top:20px;scroll-margin-top:150px}
+.hsec-h{display:flex;align-items:center;gap:8px;margin:0 4px 8px}
+.hsec-h h2{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:0}
+.hsec-h .cnt{font-size:12px;font-weight:800;background:var(--soft);border:1px solid var(--bd);border-radius:999px;padding:0 8px;min-width:24px;text-align:center}
+.hsec-h .hsub{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.hsec.bb .hsec-h h2{color:var(--orange)}.hsec.st .hsec-h h2{color:var(--red)}
+.hsec.bb .item{border-left:4px solid var(--orange)}.hsec.st .item{border-left:4px solid var(--red)}
+.hempty{color:var(--muted);font-size:14.5px;background:var(--bg2);border:1px dashed var(--bd);border-radius:var(--r);padding:14px;text-align:center}
+.date-ic{flex-direction:column;line-height:1}.date-ic b{font-size:19px}.date-ic small{font-size:11px;font-weight:700;text-transform:uppercase}
+.date-ic{display:flex!important;align-items:center;justify-content:center}
+.date-ic.bb{background:rgba(255,169,77,.18);color:var(--orange)}.date-ic.st{background:rgba(255,107,107,.18);color:var(--red)}
+.item .t2 .tag{margin-bottom:1px}
+.tag.bearb{background:rgba(255,169,77,.2);color:var(--orange)}
+.tag.stoer{background:rgba(255,107,107,.2);color:var(--red)}
+
+/* ===================== Neues Erscheinungsbild (Mobil 4.0) =====================
+   Ruhiger, moderner Stil wie aktuelle iOS-Apps: weniger Rahmen, weiche Flächen, große Überschriften,
+   Tab-Leiste unten für die Hauptbereiche. Farben weiter nur über die Variablen der drei Designs. */
+:root{--r:20px;--fill:rgba(255,255,255,.08);--sh:0 1px 2px rgba(0,0,0,.18);--pri-sh:0 8px 22px rgba(255,204,0,.28);--tab:rgba(2,38,82,.86)}
+:root[data-theme="firma"]{--bg:#f2f4f7;--fill:#eceff3;--sh:0 1px 2px rgba(0,23,52,.05),0 4px 16px rgba(0,23,52,.06);--pri-sh:0 8px 22px rgba(255,190,0,.38);--tab:rgba(255,255,255,.88);--line:#e6e9ee}
+:root[data-theme="hell"]{--bg:#f5f6f8;--fill:#eef0f3;--sh:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.06);--pri-sh:0 8px 22px rgba(2,38,82,.25);--tab:rgba(255,255,255,.9);--line:#e7e9ee}
+body{letter-spacing:-.01em}
+.top{padding:calc(var(--st) + min(var(--st), 24px) + 4px) 10px 8px;border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.top h1{font-size:17px;font-weight:650;letter-spacing:-.01em}
+.ibtn{border-radius:50%}
+main{padding:16px 16px calc(110px + var(--sb))}
+.card,.item,.mcard,.plsel,.kpi{border:0!important;box-shadow:var(--sh)!important}
+.card{border-radius:22px;padding:18px}
+.card h2{text-transform:none;letter-spacing:-.01em;font-size:17px;color:var(--text);font-weight:700;margin-bottom:12px}
+.sec-t{text-transform:none;letter-spacing:-.01em;font-size:20px;color:var(--text);font-weight:750;margin:26px 4px 10px}
+.item,.mcard{border-radius:20px;padding:14px;margin-bottom:10px}
+.item .ic{border-radius:14px}
+.item .t1{font-size:16.5px}
+.mcard .num{border-radius:50%}
+.f label,.lbl{font-size:13px;font-weight:600;margin-left:4px}
+.inp{border:1.5px solid transparent;background:var(--fill);border-radius:14px;min-height:52px}
+.inp:focus{background:var(--bg2);border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
+.btn{border:0;border-radius:16px;background:var(--fill);font-weight:650;letter-spacing:-.01em}
+.btn.big{border-radius:20px;min-height:64px;font-size:18px}
+.btn.pri{box-shadow:var(--pri-sh)}
+.btn.danger{background:transparent;border:0;color:var(--red)}
+.btn.slim{border-radius:14px}
+.chip{border:0;background:var(--fill);padding:9px 14px;font-weight:550}
+.chip.on{border:0}
+.scanbtn{border-radius:14px}
+.seg{background:var(--fill);border-radius:14px;padding:4px}
+.seg button{border-radius:11px;min-height:44px}
+.seg button.on{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.sw span{background:var(--bd)}
+.tag{border-radius:999px;padding:2px 8px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:700}
+.bar{background:var(--tab);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -1px 0 var(--line);padding-top:10px;max-width:none}
+.bar>*{max-width:688px}
+.bar .btn.back{background:var(--fill)}
+.sheet{border-radius:26px 26px 0 0;background:var(--bg)}
+.sheet h3{font-size:21px;font-weight:750}
+.warn,.okbox{border:0;border-radius:16px}
+.hint{font-size:14px}
+.foot{opacity:.8}
+.gtile,.ktile{border:2px solid transparent;box-shadow:var(--sh)}
+.gtile.on,.ktile:focus-visible{border-color:var(--yellow)}
+/* Fortschritt in der Erfassung: 6 Segmente, alle sichtbar, antippbar */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;overflow:visible;padding:8px 2px 0}
+.steps button{flex-direction:column;align-items:stretch;gap:5px;padding:0;background:none!important;border-radius:0;font-size:10.5px;letter-spacing:-.03em;font-weight:650;color:var(--top-muted);min-width:0}
+.steps button i{display:block;height:5px;border-radius:3px;background:var(--top-soft);transition:background .3s}
+.steps button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.steps button.ok i{background:var(--green)}
+.steps button.on i{background:var(--yellow)}
+.steps button.on{color:var(--top-text)}
+.steps button .n{display:none}
+.prog{display:none}
+/* Tab-Leiste */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:16;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(4px + var(--sb));background:var(--tab);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -1px 0 var(--line)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);padding:3px 0;min-height:50px;justify-content:center}
+.tabbar button svg{width:26px;height:26px}
+.tabbar button.on{color:var(--acc)}
+.tabbar .tnew .pl{width:54px;height:34px;border-radius:12px;background:var(--yellow);color:var(--ink);display:grid;place-items:center;box-shadow:var(--pri-sh)}
+.tabbar .tnew .pl svg{width:24px;height:24px}
+.tabbar .tnew{color:var(--text)}
+body.tabpage main{padding-bottom:calc(96px + var(--sb))}
+body.tabpage #iBack,body.tabpage #sBack{display:none}
+body.tabpage .top h1{padding-left:6px}
+/* Startseite */
+.hgreet h1{font-size:30px;letter-spacing:-.02em}
+.kpi{border-radius:18px;padding:12px 4px}
+.kpi b{font-size:26px}
+.hsec-h h2{text-transform:none;letter-spacing:-.01em;font-size:20px;color:var(--text);font-weight:750}
+.hsec.bb .hsec-h h2{color:var(--text)}.hsec.st .hsec-h h2{color:var(--text)}
+.hsec.bb .hsec-h h2::before,.hsec.st .hsec-h h2::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:2px;background:var(--orange)}
+.hsec.st .hsec-h h2::before{background:var(--red)}
+.hsec.bb .item,.hsec.st .item{border-left:0!important}
+.hsec-h .cnt{border:0;background:var(--fill)}
+.hempty{border:0;background:var(--fill)}
+.newcard{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:22px;padding:16px;background:var(--yellow);color:var(--ink);text-align:left;box-shadow:var(--pri-sh);margin-bottom:6px}
+.newcard .ni{width:48px;height:48px;border-radius:14px;background:rgba(0,23,52,.12);display:grid;place-items:center;flex:none}
+:root[data-theme="hell"] .newcard .ni{background:rgba(255,255,255,.16)}
+.newcard .ni svg{width:28px;height:28px}
+.newcard b{display:block;font-size:18px;letter-spacing:-.01em}
+.newcard small{display:block;font-size:13.5px;opacity:.75;margin-top:1px}
+.newcard:active{transform:scale(.985)}
+/* Assistent */
+.setup-h h2{font-size:28px;letter-spacing:-.02em}
+.sw-list{background:var(--bg2);border-radius:22px;box-shadow:var(--sh);padding:4px 14px}
+.sw-hero .ki{border-radius:22px;box-shadow:var(--pri-sh)}
+/* Daten-Knopf oben rechts in der Kopfzeile */
+.top-row .cchip{flex:none;margin:0;max-width:52%;padding:6px 12px 6px 10px;border-radius:14px;background:var(--top-soft);border:0;color:var(--top-text);text-align:left}
+.top-row .cchip svg{width:18px;height:18px}
+.top-row .cchip span{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.top-row .cchip b{font-size:13px;font-weight:700}
+.top-row .cchip small{font-size:11px;font-weight:500;color:var(--top-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-row .cchip.warn{background:var(--yellow);color:var(--ink)}
+.top-row .cchip.warn small{color:inherit;opacity:.75}
+/* Kacheln und Status mit Piktogrammen wie am PC */
+.kpi{gap:3px;padding:12px 4px 10px}
+.kpi svg{width:24px;height:24px}
+.kpi b{font-size:24px}
+.kpi span{font-size:11px}
+.kpi.wk svg,.kpi.gp svg{color:var(--blue-t)}.kpi.gp b{color:var(--blue-t)}
+.kpi.bb svg{color:var(--orange)}.kpi.st svg{color:var(--red)}
+.tag svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+/* Diese Woche als schmale Leiste, darunter 3 Piktogramm-Kacheln */
+.wkbar{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:16px;background:var(--bg2);box-shadow:var(--sh);padding:10px 14px;margin-bottom:10px;color:var(--text);text-align:left;font-size:14.5px}
+.wkbar svg{width:20px;height:20px;color:var(--blue-t);flex:none}
+.wkbar span{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkbar span b{color:var(--text)}
+.wkbar em{font-style:normal;font-weight:800;font-size:15px;background:var(--fill);border-radius:999px;min-width:28px;padding:2px 9px;text-align:center}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.kpis.k3 .kpi{flex-direction:row;justify-content:center;gap:10px;padding:14px 6px}
+.kpis.k3 .kpi svg{width:26px;height:26px}
+.kpis.k3 .kpi b{font-size:26px}
+/* Schriftzug kompakt: gleiche Höhe wie die Sonne */
+.top .brand{gap:9px}
+.top .brand .sun{width:40px}
+.top .brand b{display:block;font-size:19px;line-height:1.05}
+.top .brand small{line-height:1.1;margin-top:1px}
 </style>
 </head>
 <body>
@@ -429,7 +569,7 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '3.11';
+const VERSION = '4.0';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -700,6 +840,7 @@ applyTheme(curTheme());
 async function route() {
   const [v, id, sub, sub2] = location.hash.slice(2).split('/');
   closeScanner(); if (LV) { LV.done = null; closeLive(); }
+  document.body.classList.remove('tabpage');
   if (!S.user) return renderWelcome();
   if (v === 'e' && id) {
     if (!S.cur || S.cur.id !== id) { S.cur = await erfGet(id); if (!S.cur) { location.hash = '#/'; return; } }
@@ -734,38 +875,92 @@ function renderWelcome() {
   $('#wMs') && ($('#wMs').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
 }
 
-/* ---------------- Startseite ---------------- */
+/* ---------------- Tab-Leiste (Hauptbereiche) ---------------- */
+const TAB_IC = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+};
+function addTabbar(on) {
+  document.body.classList.add('tabpage');
+  $('#app').insertAdjacentHTML('beforeend', `<nav class="tabbar">
+    <button data-tab="home" class="${on === 'home' ? 'on' : ''}">${TAB_IC.home}<span>Start</span></button>
+    <button data-tab="i" class="${on === 'i' ? 'on' : ''}">${TAB_IC.list}<span>Installationen</span></button>
+    <button data-tab="neu" class="tnew"><span class="pl">${IC.plus}</span><span>Erfassen</span></button>
+    <button data-tab="einstellungen" class="${on === 'einstellungen' ? 'on' : ''}">${IC.gear}<span>Einstellungen</span></button></nav>`);
+}
+async function newInstallFlow() { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'neu') return newInstallFlow(); go(k === 'home' ? '#/' : '#/' + k); });
+
+/* ---------------- Startseite (aufgebaut wie die Startseite am PC) ---------------- */
+const addDaysM = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+const endOf = x => x.mehrtaegig && x.datumBis > x.datum ? x.datumBis : x.datum;
+// Status wie am PC: Geplant / Installiert / Störung, dazu „In Bearbeitung“ als eigene Markierung
+const ST_IC = {
+  geplant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  installiert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></svg>',
+  stoerung: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  wip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  woche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>' };
+const ST_TAGS = x => ST_TAG(x) + (x.inBearbeitung ? `<span class="tag bearb">${ST_IC.wip}In Bearbeitung</span>` : '');
 async function renderHome() {
   S.list = (await erfAll()).sort((a, b) => (b.geaendertAm || '').localeCompare(a.geaendertAm || ''));
-  const me = S.user.trim().toLowerCase();
+  const me = S.user.trim().toLowerCase(); const isMe = x => (x.techniker || []).some(t => t.trim().toLowerCase() === me);
   const startedBasis = new Set(S.list.map(e => e.basisId).filter(Boolean));
-  const geplant = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id)).sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
-  const mine = geplant.filter(x => (x.techniker || []).some(t => t.trim().toLowerCase() === me));
-  const others = geplant.filter(x => !mine.includes(x));
+  const alle = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id));
+  const byDate = (a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.ort || '').localeCompare(b.ort || '');
+  // In Bearbeitung und Störung bekommen eigene Bereiche und stehen nicht bei den geplanten Einsätzen
+  const bearb = alle.filter(x => x.inBearbeitung).sort((a, b) => isMe(b) - isMe(a) || byDate(a, b));
+  const stoer = alle.filter(x => !x.inBearbeitung && x.status === 'stoerung').sort((a, b) => isMe(b) - isMe(a) || byDate(a, b));
+  const geplant = alle.filter(x => !x.inBearbeitung && x.status !== 'stoerung').sort(byDate);
+  const mine = geplant.filter(isMe), others = geplant.filter(x => !isMe(x));
+  const td = today(), wd = (new Date(td + 'T00:00:00').getDay() + 6) % 7, sun = addDaysM(td, 6 - wd), nMon = addDaysM(sun, 1), nSun = addDaysM(sun, 7);
+  const ueber = mine.filter(x => endOf(x) && endOf(x) < td);
+  const heute = mine.filter(x => x.datum && x.datum <= td && endOf(x) >= td);
+  const woche = mine.filter(x => x.datum > td && x.datum <= sun);
+  const naechste = mine.filter(x => x.datum >= nMon && x.datum <= nSun);
+  const spaeter = mine.filter(x => !x.datum || x.datum > nSun);
   const offen = S.list.filter(e => erfState(e) !== 'gesendet');
   const fertig = S.list.filter(e => erfState(e) === 'gesendet');
-  const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}"><span class="ic">${IC.cal}</span><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2"><span class="tag geplant">${esc(fmtDate(x.datum))}</span>${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}</div></span><span class="chev">${IC.chev}</span></button>`;
-  const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2"><span class="tag ${st}">${STATE_LBL[st]}</span>${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>Service<span class="bdata">DATA</span></b><small>Mobil · ${esc(S.user)}</small></div></div><button class="ibtn" id="hSet" aria-label="Einstellungen">${IC.gear}</button></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div>
+  const now = new Date();
+  const greet = now.getHours() < 11 ? 'Guten Morgen' : now.getHours() < 18 ? 'Hallo' : 'Guten Abend';
+  const dstr = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dm = d => new Date(d + 'T00:00:00').toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit' });
+  const dateChip = x => { const d = x.datum ? new Date(x.datum + 'T00:00:00') : null; return `<span class="ic date-ic ${x.status === 'stoerung' ? 'st' : x.inBearbeitung ? 'bb' : ''}">${d ? `<b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''))}</small>` : IC.cal}</span>`; };
+  const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}">${dateChip(x)}<span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))}${x.mehrtaegig && x.datumBis ? ' – ' + esc(dm(x.datumBis)) : ''}</div><div class="t2">${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}${!isMe(x) && (x.techniker || []).length ? ' · ' + esc(x.techniker.join(', ')) : ''}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="t2" style="color:var(--red)">${esc(x.stoerungText)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`;
+  const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2">${ST_TAGS(e.daten)}<span class="tag ${st}">${STATE_LBL[st]}</span></div><div class="t2">${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
+  const sec = (title, list, item, opt = {}) => (!list.length && !opt.empty) ? '' : `<section class="hsec ${opt.cls || ''}" ${opt.id ? `id="${opt.id}"` : ''}><div class="hsec-h"><h2>${title}</h2><span class="cnt">${list.length}</span>${opt.sub ? `<span class="hsub">${esc(opt.sub)}</span>` : ''}</div>${list.length ? list.slice(0, opt.max || 50).map(item).join('') : `<div class="hempty">${opt.empty}</div>`}${list.length > (opt.max || 50) ? `<div class="hint" style="text-align:center">+ ${list.length - (opt.max || 50)} weitere</div>` : ''}</section>`;
+  const hasStamm = !!S.stamm;
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>Service<span class="bdata">DATA</span></b><small>Mobil · ${esc(S.user)}</small></div></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div></div>
   <main>
     ${isIOS && !standalone() ? `<div class="card ios-tip">${IC.alert}<div class="hint"><b>Tipp:</b> Für den Offline-Betrieb die App auf den Home-Bildschirm legen: in Safari unten auf <span class="kbd-share">${IC.share}</span> <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>. Sonst kann iOS die Daten nach einiger Zeit löschen.</div></div>` : ''}
-    <button class="btn pri big" id="hNew">${IC.plus} Neue Installation erfassen</button>
-    ${S.stamm?.installationen?.length ? `<button class="btn big" id="hInst" style="margin-top:10px">${IC.search} Installationen suchen</button>` : ''}
-    ${mine.length ? `<div class="sec-t">Meine geplanten Einsätze</div>${mine.slice(0, 12).map(einsatzItem).join('')}` : ''}
-    ${offen.length ? `<div class="sec-t">In Arbeit</div>${offen.map(erfItem).join('')}` : ''}
-    ${others.length ? `<div class="sec-t">Weitere geplante Einsätze</div>${others.slice(0, 15).map(einsatzItem).join('')}` : ''}
-    ${fertig.length ? `<div class="sec-t">Gesendet</div>${fertig.slice(0, 30).map(erfItem).join('')}` : ''}
-    ${!S.list.length && !geplant.length ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neue Installation erfassen“.</div>` : ''}
+    <div class="hgreet"><h1>${greet}, ${esc(S.user.split(' ')[0])}</h1><div>${esc(dstr)} · Deine Einsätze</div></div>
+    <button class="wkbar" data-jump="${heute.length + ueber.length ? 'hHeute' : 'hWoche'}">${ST_IC.woche}<span><b>Diese Woche</b> · ${dm(td)} – ${dm(sun)}</span><em>${heute.length + ueber.length + woche.length}</em></button>
+    <div class="kpis k3">
+      <button class="kpi gp" data-jump="hHeute" aria-label="Geplant" title="Geplant">${ST_IC.geplant}<b>${mine.length}</b></button>
+      <button class="kpi bb" data-jump="hBearb" aria-label="In Bearbeitung" title="In Bearbeitung">${ST_IC.wip}<b>${bearb.length}</b></button>
+      <button class="kpi st" data-jump="hStoer" aria-label="Störungen" title="Störungen">${ST_IC.stoerung}<b>${stoer.length}</b></button>
+    </div>
+    <button class="newcard" id="hNew"><span class="ni">${IC.plus}</span><span><b>Neue Installation erfassen</b><small>Schritt für Schritt, vom Typenschild bis zum Plan</small></span></button>
+    ${sec('Auf dem iPhone in Arbeit', offen, erfItem)}
+    ${hasStamm ? sec('Heute', [...ueber, ...heute], einsatzItem, { id: 'hHeute', empty: 'Heute keine Einsätze für dich eingeplant.', sub: dm(td) }) : ''}
+    ${hasStamm ? sec('Diese Woche', woche, einsatzItem, { id: 'hWoche', empty: td >= sun ? 'Heute ist der letzte Tag dieser Woche.' : 'Diese Woche keine weiteren Einsätze für dich eingeplant.', sub: td < sun ? dm(addDaysM(td, 1)) + ' – ' + dm(sun) : '' }) : ''}
+    ${sec('Nächste Woche', naechste, einsatzItem, { sub: dm(nMon) + ' – ' + dm(nSun) })}
+    ${sec('Später', spaeter, einsatzItem)}
+    ${sec('In Bearbeitung', bearb, einsatzItem, { id: 'hBearb', cls: 'bb', empty: hasStamm ? 'Keine Installationen in Bearbeitung.' : '' })}
+    ${sec('Störungen', stoer, einsatzItem, { id: 'hStoer', cls: 'st' })}
+    ${sec('Weitere geplante Einsätze', others, einsatzItem, { max: 15 })}
+    ${sec('Gesendet', fertig, erfItem, { max: 30 })}
+    ${!S.list.length && !alle.length && hasStamm ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neue Installation erfassen“.</div>` : ''}
     ${!S.stamm && cloudCfgOk() && !cloudOn() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Melde dich mit deinem Firmenkonto an. Dann lädt die App alle Installationen und Produkte automatisch und sendet deine Erfassungen direkt an ServiceDATA.</div><button class="btn pri" id="hLogin">${IC.ms} Mit Microsoft anmelden</button></div>` : ''}
     ${!S.stamm && !cloudCfgOk() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Noch keine Daten aus ServiceDATA geladen. Mit der Datei kennt die App eure Produkte, Locations und Einsätze.</div><button class="btn" id="hStamm">${IC.dl} Daten aus ServiceDATA laden</button></div>` : ''}
     <div class="foot">ServiceDATA Mobil ${VERSION}${S.stamm && S.stamm.quelle !== 'cloud' ? ` · Daten vom ${esc(fmtDT(S.stamm.erstelltAm))}` : ''}</div>
   </main>`;
-  $('#hSet').onclick = () => go('#/einstellungen'); wireCloudChip();
+  wireCloudChip(); addTabbar('home');
   $('#fileChip') && ($('#fileChip').onclick = async () => { if (await importStamm()) renderHome(); });
-  $('#hInst') && ($('#hInst').onclick = () => go('#/i'));
-  $('#hNew').onclick = async () => { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); };
+  $('#hNew').onclick = newInstallFlow;
   $('#hLogin') && ($('#hLogin').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
   $('#hStamm') && ($('#hStamm').onclick = async () => { if (await importStamm()) renderHome(); });
+  $$('[data-jump]').forEach(b => b.onclick = () => { const t = $('#' + b.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast('Nichts vorhanden'); });
   $$('[data-erf]').forEach(b => b.onclick = () => go(`#/e/${b.dataset.erf}/ort`));
   $$('[data-plan]').forEach(b => b.onclick = () => startPlanned(b.dataset.plan));
   for (const el of $$('[data-ph]')) photoUrl(el.dataset.ph).then(u => { if (u) el.innerHTML = `<img src="${u}" alt="" style="object-fit:cover;background:#000">`; });
@@ -782,7 +977,7 @@ async function startFrom(x, keepStatus) {
 }
 async function startPlanned(id) {
   const x = basisById(id); if (!x) return;
-  const ok = await sheet(`<h3>${esc(x.ort || 'Einsatz')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h3>
+  const ok = await sheet(`<h3>${esc(x.ort || 'Einsatz')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h3><div style="margin:-4px 0 10px">${ST_TAGS(x)}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:0 0 10px">${esc(x.stoerungText)}</div>` : ''}
     <dl class="sum"><dt>Datum</dt><dd>${esc(fmtDate(x.datum))}${x.datumBis ? ' – ' + esc(fmtDate(x.datumBis)) : ''}</dd>${x.floor ? `<dt>Floor</dt><dd>${esc(x.floor)}</dd>` : ''}${x.orderNr ? `<dt>Order</dt><dd>${esc(x.orderNr)}</dd>` : ''}<dt>Techniker</dt><dd>${esc((x.techniker || []).join(', ') || '–')}</dd><dt>Maschinen</dt><dd>${(x.geraete || []).length}</dd></dl>
     ${x.notizen ? `<p class="hint" style="white-space:pre-wrap">${esc(x.notizen)}</p>` : ''}
     <div class="btns" style="margin-top:16px"><button class="btn pri big" data-close="go">Einsatz erfassen</button><button class="btn" data-close="">Abbrechen</button></div>`);
@@ -828,7 +1023,7 @@ function stepOk(e, k) {
 }
 function head(e, step, title) {
   return `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(title || erfTitle(e))}</h1><span class="saved" id="saved">${IC.check}Gespeichert</span></div>
-  ${step ? `<div class="steps">${STEPS.map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}"><span class="n">${k === 'maschinen' ? e.daten.geraete.length : k === 'fotos' ? e.fotos.length : stepOk(e, k) ? '✓' : i + 1}</span>${l}</button>`).join('')}</div><div class="prog"><i style="width:${Math.round((STEPS.findIndex(s => s[0] === step) + 1) / STEPS.length * 100)}%"></i></div>` : ''}</div>`;
+  ${step ? `<div class="steps">${STEPS.map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}" aria-label="${esc(l)}"><i></i><span>${l}</span></button>`).join('')}</div><div class="prog"><i style="width:${Math.round((STEPS.findIndex(s => s[0] === step) + 1) / STEPS.length * 100)}%"></i></div>` : ''}</div>`;
 }
 function wireHead(step) {
   $('#eBack').onclick = () => go(step ? '#/' : `#/e/${S.cur.id}/maschinen`);
@@ -1372,7 +1567,7 @@ const instText = x => [x.ort, x.floor, x.bank && 'bank ' + x.bank, x.orderNr, x.
   ...(x.geraete || []).flatMap(g => [g.seriennummer, g.software, g.spiel, spielName(g.spiel), g.dongle, g.notiz, prodById(g.gehaeuseId)?.name || g.gehaeuseName]), ...(x.kontakte || []).flatMap(k => [k.name, k.rolle, k.telefon, k.email]),
   ...(x.zubehoer || []).flatMap(z => [z.name, z.seriennummer])].filter(Boolean).join(' ').toLowerCase();
 const snEq = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
-const ST_TAG = x => x.status === 'stoerung' ? '<span class="tag entwurf" style="background:rgba(255,107,107,.2);color:var(--red)">Störung</span>' : x.status === 'geplant' ? '<span class="tag geplant">Geplant</span>' : '<span class="tag gesendet">Installiert</span>';
+const ST_TAG = x => x.status === 'stoerung' ? `<span class="tag stoer">${ST_IC.stoerung}Störung</span>` : x.status === 'geplant' ? `<span class="tag geplant">${ST_IC.geplant}Geplant</span>` : `<span class="tag gesendet">${ST_IC.installiert}Installiert</span>`;
 function renderInstalls() {
   const all = (S.stamm?.installationen || []).slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   S.iq ??= '';
@@ -1383,15 +1578,16 @@ function renderInstalls() {
   const draw = () => {
     const words = S.iq.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = words.length ? all.filter(x => { const t = x._t ||= instText(x); return words.every(w => t.includes(w)); }) : all;
+    if (!all.length) { $('#iList').innerHTML = `<div class="empty">Noch keine Installationen geladen.<br>Lade die Daten aus ServiceDATA in den Einstellungen.</div>`; return; }
     $('#iList').innerHTML = `<div class="hint" style="margin:0 4px 10px">${hits.length} von ${all.length} Installationen · ${S.stamm.quelle === 'cloud' ? 'abgeglichen ' + esc(fmtAgo(C.lastPull || S.stamm.erstelltAm)) : 'Stand ' + esc(fmtDT(S.stamm.erstelltAm))}</div>
       ${hits.slice(0, 150).map(x => { const sn = words.length && (x.geraete || []).find(g => words.some(w => String(g.seriennummer || '').toLowerCase().includes(w)));
-        return `<button class="item" data-iid="${esc(x.id)}"><span class="ic">${IC.pin}</span><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAG(x)}${esc(fmtDate(x.datum))} · ${(x.geraete || []).length} Masch.${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}</div>${sn ? `<div class="t2" style="color:var(--acc)">SN ${esc(sn.seriennummer)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`; }).join('')}
+        return `<button class="item" data-iid="${esc(x.id)}"><span class="ic">${IC.pin}</span><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))} · ${(x.geraete || []).length} Masch.${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}</div>${sn ? `<div class="t2" style="color:var(--acc)">SN ${esc(sn.seriennummer)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`; }).join('')}
       ${!hits.length ? `<div class="empty">Nichts gefunden.${words.length ? '' : ''}</div>` : ''}`;
     $$('[data-iid]').forEach(b => b.onclick = () => go('#/i/' + encodeURIComponent(b.dataset.iid) + (words.length ? '/' + encodeURIComponent(S.iq) : '')));
   };
   q.oninput = () => { S.iq = q.value; draw(); };
   q.onkeydown = ev => { if (ev.key === 'Enter') q.blur(); };
-  $('#iBack').onclick = () => go('#/');
+  $('#iBack').onclick = () => go('#/'); addTabbar('i');
   $('#iScan').onclick = async () => {
     const v = await scanner('Seriennummer suchen'); if (!v) return;
     S.iq = v; q.value = v;
@@ -1411,7 +1607,7 @@ async function renderInstall(id, hl) {
   const isHl = g => hlW.length && hlW.some(w => [g.seriennummer, g.dongle].some(v => String(v || '').toLowerCase().includes(w)));
   const open = (await erfAll()).find(e => e.basisId === x.id && erfState(e) !== 'gesendet');
   $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="dBack" aria-label="Zurück">${IC.back}</button><h1>${esc(x.ort || 'Installation')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h1></div></div><main>
-    <div class="card"><div style="margin-bottom:10px">${ST_TAG(x)}${x.inBearbeitung ? '<span class="tag geaendert">In Bearbeitung</span>' : ''}</div>
+    <div class="card"><div style="margin-bottom:10px">${ST_TAGS(x)}</div>
       <dl class="sum">${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
@@ -2356,7 +2552,7 @@ async function renderSettings() {
       ${list.some(e => erfState(e) === 'gesendet') ? `<button class="btn" id="sClean" style="margin-top:12px">${IC.trash} Gesendete Erfassungen aufräumen</button><p class="hint" style="margin-top:8px">Löscht nur Erfassungen, die gesendet und danach nicht mehr geändert wurden.</p>` : ''}</div>
     <div class="foot">ServiceDATA Mobil ${VERSION} · Offline-fähig${navigator.serviceWorker?.controller ? ' ✓' : ''}</div>
   </main>`;
-  $('#sBack').onclick = () => go('#/');
+  $('#sBack').onclick = () => go('#/'); addTabbar('einstellungen');
   $('#sName').onchange = async ev => { const v = ev.target.value.trim(); if (!v) return; S.user = v; await kvSet('user', v); toast('Name gespeichert'); };
   $('#sStamm').onclick = async () => { if (await importStamm()) renderSettings(); };
   $('#sOcr') && ($('#sOcr').onclick = async () => {
@@ -2377,7 +2573,7 @@ async function renderSettings() {
 function fileChip() {
   if (!S.stamm) return '';
   const h = (Date.now() - new Date(S.stamm.erstelltAm)) / 3600000;
-  return `<button class="cchip ${h > 24 ? 'warn' : ''}" id="fileChip">${IC.dl}<span>Daten ${esc(fmtAgo(S.stamm.erstelltAm))} · aktualisieren</span></button>`;
+  return `<button class="cchip ${h > 24 ? 'warn' : ''}" id="fileChip" aria-label="Daten aktualisieren">${IC.dl}<span><b>Aktualisieren</b><small>Daten ${esc(fmtAgo(S.stamm.erstelltAm))}</small></span></button>`;
 }
 const SC_STEPS = `<ol class="hint" style="padding-left:20px;margin:0;font-size:14.5px;line-height:1.55">
   <li>App <b>Kurzbefehle</b> öffnen und oben rechts auf <b>+</b> tippen.</li>
@@ -2514,7 +2710,7 @@ EN_RX.push(
   [/^ServiceDATA Mobil (\S+) · Offline-fähig(.*)$/, 'ServiceDATA Mobile $1 · works offline$2'],
   [/^ServiceDATA Mobil (\S+)$/, 'ServiceDATA Mobile $1'],
   [/^Mobil · (.+)$/, 'Mobile · $1'],
-  [/^Daten (.+) · aktualisieren$/, 'Data $1 · refresh'],
+  [/^Daten (.+) · aktualisieren$/, 'Data $1 · refresh'], [/^Daten (.+)$/, 'Data $1'],
   [/^Daten (?:vom )?(.+)$/, 'Data $1'],
   [/^vor (\d+) Min\.$/, '$1 min ago'], [/^vor (\d+) Std\.$/, '$1 h ago'],
   [/^(\d+) Maschinen?$/, (m, n) => n + (n === '1' ? ' machine' : ' machines')],
@@ -2607,6 +2803,14 @@ EN_RX.unshift(
   [/^(\d+) Maschine\(n\) nicht im Aufstellplan$/, '$1 machine(s) not in the floor plan'],
   [/^(\d+) von (\d+) Maschinen$/, '$1 of $2 machines'],
 );
+// Startseite wie am PC (3.12)
+Object.assign(EN, { 'Heute': 'Today', 'Diese Woche': 'This week', 'Nächste Woche': 'Next week', 'Später': 'Later', 'Störungen': 'Faults', 'Auf dem iPhone in Arbeit': 'In progress on this iPhone',
+  'Heute keine Einsätze für dich eingeplant.': 'No jobs planned for you today.', 'Heute ist der letzte Tag dieser Woche.': 'Today is the last day of this week.', 'Diese Woche keine weiteren Einsätze für dich eingeplant.': 'No more jobs planned for you this week.',
+  'Keine Installationen in Bearbeitung.': 'No installations in progress.', 'Nichts vorhanden': 'Nothing there', 'Ohne Location': 'No location' });
+EN_RX.unshift([/^(Guten Morgen|Hallo|Guten Abend), (.*)$/, (m, g, n) => ({ 'Guten Morgen': 'Good morning', 'Hallo': 'Hello', 'Guten Abend': 'Good evening' }[g]) + ', ' + n],
+  [/^(.+) · Deine Einsätze$/, '$1 · Your jobs'], [/^(\d+) Maschinen( · .+)$/, (m, n, r) => n + (n === '1' ? ' machine' : ' machines') + r.replace(' · Order ', ' · order ')], [/^\+ (\d+) weitere$/, '+ $1 more']);
+Object.assign(EN, { 'Aktualisieren': 'Refresh', 'Daten aktualisieren': 'Refresh data', 'Start': 'Home', 'Erfassen': 'Capture', 'Schritt für Schritt, vom Typenschild bis zum Plan': 'Step by step, from type plate to floor plan',
+  'Noch keine Installationen geladen.': 'No installations loaded yet.', 'Lade die Daten aus ServiceDATA in den Einstellungen.': 'Load the data from ServiceDATA in Settings.' });
 function trText(s) {
   const k = s.replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-zÄÖÜäöüß]/.test(k)) return null;
   let e = EN[k];
