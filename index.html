@@ -578,7 +578,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.2';
+const VERSION = '4.3';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -936,17 +936,19 @@ const ST_IC = {
   wip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
   woche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>' };
 const ST_TAGS = x => ST_TAG(x) + (x.inBearbeitung ? `<span class="tag bearb">${ST_IC.wip}In Bearbeitung</span>` : '');
+const techKey = t => String(t || '').trim().toLowerCase();
 async function renderHome() {
   S.list = (await erfAll()).sort((a, b) => (b.geaendertAm || '').localeCompare(a.geaendertAm || ''));
-  const me = S.user.trim().toLowerCase(); const isMe = x => (x.techniker || []).some(t => t.trim().toLowerCase() === me);
+  // Startseite zeigt nur Einsätze, bei denen der angemeldete Nutzer als Techniker eingetragen ist (wie techKey am PC)
+  const me = techKey(S.user); const isMe = x => (Array.isArray(x.techniker) ? x.techniker : [x.techniker]).some(t => techKey(t) === me);
   const startedBasis = new Set(S.list.map(e => e.basisId).filter(Boolean));
-  const alle = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id));
+  const alle = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id) && isMe(x));
   const byDate = (a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.ort || '').localeCompare(b.ort || '');
   // In Bearbeitung und Störung bekommen eigene Bereiche und stehen nicht bei den geplanten Einsätzen
-  const bearb = alle.filter(x => x.inBearbeitung).sort((a, b) => isMe(b) - isMe(a) || byDate(a, b));
-  const stoer = alle.filter(x => !x.inBearbeitung && x.status === 'stoerung').sort((a, b) => isMe(b) - isMe(a) || byDate(a, b));
+  const bearb = alle.filter(x => x.inBearbeitung).sort(byDate);
+  const stoer = alle.filter(x => !x.inBearbeitung && x.status === 'stoerung').sort(byDate);
   const geplant = alle.filter(x => !x.inBearbeitung && x.status !== 'stoerung').sort(byDate);
-  const mine = geplant.filter(isMe), others = geplant.filter(x => !isMe(x));
+  const mine = geplant;
   const td = today(), wd = (new Date(td + 'T00:00:00').getDay() + 6) % 7, sun = addDaysM(td, 6 - wd), nMon = addDaysM(sun, 1), nSun = addDaysM(sun, 7);
   const ueber = mine.filter(x => endOf(x) && endOf(x) < td);
   const heute = mine.filter(x => x.datum && x.datum <= td && endOf(x) >= td);
@@ -980,9 +982,8 @@ async function renderHome() {
     ${hasStamm ? sec('Diese Woche', woche, einsatzItem, { id: 'hWoche', empty: td >= sun ? 'Heute ist der letzte Tag dieser Woche.' : 'Diese Woche keine weiteren Einsätze für dich eingeplant.', sub: td < sun ? dm(addDaysM(td, 1)) + ' – ' + dm(sun) : '' }) : ''}
     ${sec('Nächste Woche', naechste, einsatzItem, { sub: dm(nMon) + ' – ' + dm(nSun) })}
     ${sec('Später', spaeter, einsatzItem)}
-    ${sec('In Bearbeitung', bearb, einsatzItem, { id: 'hBearb', cls: 'bb', empty: hasStamm ? 'Keine Installationen in Bearbeitung.' : '' })}
+    ${sec('In Bearbeitung', bearb, einsatzItem, { id: 'hBearb', cls: 'bb', empty: hasStamm ? 'Keine Installationen in Bearbeitung für dich.' : '' })}
     ${sec('Störungen', stoer, einsatzItem, { id: 'hStoer', cls: 'st' })}
-    ${sec('Weitere geplante Einsätze', others, einsatzItem, { max: 15 })}
     ${sec('Gesendet', fertig, erfItem, { max: 30 })}
     ${!S.list.length && !alle.length && hasStamm ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neue Installation erfassen“.</div>` : ''}
     ${!S.stamm && cloudCfgOk() && !cloudOn() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Melde dich mit deinem Firmenkonto an. Dann lädt die App alle Installationen und Produkte automatisch und sendet deine Erfassungen direkt an ServiceDATA.</div><button class="btn pri" id="hLogin">${IC.ms} Mit Microsoft anmelden</button></div>` : ''}
@@ -2840,7 +2841,7 @@ EN_RX.unshift(
 // Startseite wie am PC (3.12)
 Object.assign(EN, { 'Heute': 'Today', 'Diese Woche': 'This week', 'Nächste Woche': 'Next week', 'Später': 'Later', 'Störungen': 'Faults', 'Auf dem iPhone in Arbeit': 'In progress on this iPhone',
   'Heute keine Einsätze für dich eingeplant.': 'No jobs planned for you today.', 'Heute ist der letzte Tag dieser Woche.': 'Today is the last day of this week.', 'Diese Woche keine weiteren Einsätze für dich eingeplant.': 'No more jobs planned for you this week.',
-  'Keine Installationen in Bearbeitung.': 'No installations in progress.', 'Nichts vorhanden': 'Nothing there', 'Ohne Location': 'No location' });
+  'Keine Installationen in Bearbeitung für dich.': 'No installations in progress for you.', 'Nichts vorhanden': 'Nothing there', 'Ohne Location': 'No location' });
 EN_RX.unshift([/^(Guten Morgen|Hallo|Guten Abend), (.*)$/, (m, g, n) => ({ 'Guten Morgen': 'Good morning', 'Hallo': 'Hello', 'Guten Abend': 'Good evening' }[g]) + ', ' + n],
   [/^(.+) · Deine Einsätze$/, '$1 · Your jobs'], [/^(\d+) Maschinen( · .+)$/, (m, n, r) => n + (n === '1' ? ' machine' : ' machines') + r.replace(' · Order ', ' · order ')], [/^\+ (\d+) weitere$/, '+ $1 more']);
 Object.assign(EN, { 'Zum Aktualisieren ziehen': 'Pull to refresh', 'Loslassen zum Aktualisieren': 'Release to refresh', 'Aktualisieren': 'Refresh', 'Daten aktualisieren': 'Refresh data', 'Start': 'Home', 'Erfassen': 'Capture', 'Schritt für Schritt, vom Typenschild bis zum Plan': 'Step by step, from type plate to floor plan',
