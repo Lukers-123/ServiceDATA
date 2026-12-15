@@ -117,6 +117,7 @@ input[type=date].inp{display:block}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;margin-right:4px;vertical-align:1px;text-transform:uppercase;letter-spacing:.04em}
 .tag.entwurf{background:rgba(255,169,77,.2);color:var(--orange)}
 .tag.gesendet{background:rgba(47,191,113,.2);color:var(--green)}
+.tag.uebernommen{background:rgba(47,191,113,.3);color:var(--green);display:inline-flex;align-items:center;gap:3px}.tag.uebernommen svg{width:12px;height:12px}
 .tag.geaendert{background:var(--acc-soft);color:var(--acc)}
 .tag.geplant{background:rgba(120,170,255,.2);color:var(--blue-t)}
 .empty{color:var(--muted);text-align:center;padding:22px 10px;font-size:15px}
@@ -571,7 +572,7 @@ body.tabpage .top h1{padding-left:6px}
 'use strict';
 /* =========================================================================
    ServiceDATA Mobil  –  Datenerfassung vor Ort (offline)
-   Version 4.4 (Austausch über OneDrive oder Nextcloud per Kurzbefehl; Stufe 2 optional über Microsoft 365)
+   Version 4.5 (Austausch über OneDrive oder Nextcloud per Kurzbefehl; Stufe 2 optional über Microsoft 365)
    - Daten bleiben im Gerät (IndexedDB), auch ohne Netz.
    - "An ServiceDATA senden" erzeugt eine ZIP-Datei (erfassung.json + fotos/),
      die über das Teilen-Menü (Kurzbefehl „An ServiceDATA“) in den Austauschordner
@@ -581,7 +582,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.4';
+const VERSION = '4.5';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -711,6 +712,9 @@ const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' 
 const sig = e => JSON.stringify([e.daten, e.fotos.map(f => [f.id, f.titel, f.geraetId])]);
 const erfState = e => e.wartet ? 'wartet' : !e.gesendetAm ? 'entwurf' : (sig(e) !== e.gesendetStand ? 'geaendert' : 'gesendet');
 const STATE_LBL = { entwurf: 'Entwurf', gesendet: 'Gesendet', geaendert: 'Geändert', wartet: 'Wartet auf Netz' };
+// Rückmeldung vom PC (4.5): ServiceDATA-Mobil-Daten.json › uebernommen[{id, exportiertAm, importiertAm, importiertVon, titel}]
+const erfTaken = e => erfState(e) === 'gesendet' ? (S.stamm?.uebernommen || []).find(x => x.id === e.id && (!e.gesendetExport || !x.exportiertAm || x.exportiertAm >= e.gesendetExport)) || null : null;
+const stateTag = e => { const st = erfState(e); return erfTaken(e) ? `<span class="tag uebernommen">${IC.check}Vom PC übernommen</span>` : `<span class="tag ${st}">${STATE_LBL[st]}</span>`; };
 
 /* ---------------- Kleinkram ---------------- */
 let toastT = null;
@@ -967,7 +971,7 @@ async function renderHome() {
   const dm = d => new Date(d + 'T00:00:00').toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit' });
   const dateChip = x => { const d = x.datum ? new Date(x.datum + 'T00:00:00') : null; return `<span class="ic date-ic ${x.status === 'stoerung' ? 'st' : x.inBearbeitung ? 'bb' : ''}">${d ? `<b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''))}</small>` : IC.cal}</span>`; };
   const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}">${dateChip(x)}<span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))}${x.mehrtaegig && x.datumBis ? ' – ' + esc(dm(x.datumBis)) : ''}</div><div class="t2">${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}${!isMe(x) && (x.techniker || []).length ? ' · ' + esc(x.techniker.join(', ')) : ''}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="t2" style="color:var(--red)">${esc(x.stoerungText)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`;
-  const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2">${ST_TAGS(e.daten)}<span class="tag ${st}">${STATE_LBL[st]}</span></div><div class="t2">${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
+  const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2">${ST_TAGS(e.daten)}${stateTag(e)}</div><div class="t2">${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
   const sec = (title, list, item, opt = {}) => (!list.length && !opt.empty) ? '' : `<section class="hsec ${opt.cls || ''}" ${opt.id ? `id="${opt.id}"` : ''}><div class="hsec-h"><h2>${title}</h2><span class="cnt">${list.length}</span>${opt.sub ? `<span class="hsub">${esc(opt.sub)}</span>` : ''}</div>${list.length ? list.slice(0, opt.max || 50).map(item).join('') : `<div class="hempty">${opt.empty}</div>`}${list.length > (opt.max || 50) ? `<div class="hint" style="text-align:center">+ ${list.length - (opt.max || 50)} weitere</div>` : ''}</section>`;
   const hasStamm = !!S.stamm;
   $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>Service<span class="bdata">DATA</span></b><small>Mobil · ${esc(S.user)}</small></div></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div></div>
@@ -1141,7 +1145,7 @@ async function renderErf(step) {
       ${nPl - unPl ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
       <div style="margin-top:10px">${miss.length ? miss.map(m => `<div class="chk no">${IC.alert}${esc(m)}</div>`).join('') : `<div class="chk ok">${IC.check}Alles Wichtige ist erfasst</div>`}</div></div>
       ${st === 'wartet' ? `<div class="warn" style="background:rgba(120,170,255,.12);border-color:rgba(120,170,255,.4);color:var(--blue-t)">Wird automatisch gesendet, sobald das iPhone wieder Netz hat.</div>` : ''}
-      ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
+      ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}.${erfTaken(e) ? ` <b>Vom PC übernommen</b> am ${esc(fmtDT(erfTaken(e).importiertAm))}${erfTaken(e).importiertVon ? ' von ' + esc(erfTaken(e).importiertVon) : ''}.` : ' Noch nicht vom PC übernommen (sichtbar nach dem nächsten Aktualisieren).'} Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
       <button class="btn pri big" id="xSend">${IC.send} ${st === 'entwurf' ? 'An ServiceDATA senden' : st === 'wartet' ? 'Jetzt senden' : 'Erneut senden'}</button>
       ${cloudOn() ? `<p class="hint" style="margin-top:10px">Wird direkt in den gemeinsamen Ordner gesendet. Ohne Netz merkt sich die App die Erfassung und sendet sie automatisch nach.</p><button class="btn slim" id="xShare" style="width:100%;margin-top:6px">${IC.share} Stattdessen als Datei teilen</button>`
       : sendHintHTML()}
@@ -2270,7 +2274,7 @@ async function buildExport(e) {
   const files = [{ name: 'erfassung.json', data: new TextEncoder().encode(JSON.stringify(out, null, 2)) }];
   for (const f of e.fotos) { const b = await blobGet(f.id); if (b) files.push({ name: 'fotos/' + f.datei, data: b }); }
   const name = `SD-Mobil_${d.datum || today()}_${slug(d.ort) || 'installation'}_${e.id.slice(-5)}.zip`;
-  return new File([await makeZip(files)], name, { type: 'application/zip' });
+  const zf = new File([await makeZip(files)], name, { type: 'application/zip' }); zf.exportiertAm = out.exportiertAm; return zf;
 }
 function celebrate(e) { const b = $('#xSend')?.getBoundingClientRect(); confetti(b ? b.left + b.width / 2 : innerWidth / 2, b ? b.top : innerHeight * .4, e?.daten?.status === 'stoerung' ? 40 : 140); }
 // Transport: Stufe 1 = Teilen-Menü / Download. Für Stufe 2 (Microsoft Graph) hier eine weitere Variante ergänzen.
@@ -2295,9 +2299,9 @@ async function send(e, asFile = false) {
   let file;
   try { file = await buildExport(e); } catch (err) { toast('Datei konnte nicht erstellt werden: ' + err.message, true, 5000); return renderErf('abschluss'); }
   const stand = sig(e);
-  const mark = async () => { e.gesendetAm = new Date().toISOString(); e.gesendetStand = stand; await erfPut(e); };
+  const mark = async () => { e.gesendetAm = new Date().toISOString(); e.gesendetStand = stand; e.gesendetExport = file.exportiertAm || ''; await erfPut(e); };
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: file.name }); await mark(); toast('Gesendet ✓'); await renderErf('abschluss'); celebrate(e); return; }
+    try { await navigator.share({ files: [file], title: file.name }); await mark(); toast('Gesendet ✓'); await renderErf('abschluss'); celebrate(e); ncAfterSend(); return; }
     catch (err) { if (err.name === 'AbortError') { renderErf('abschluss'); return toast('Senden abgebrochen'); } console.warn(err); }
   }
   // Fallback: Download
@@ -2521,7 +2525,7 @@ async function cloudUpload(file) {
 async function cloudSend(e) {
   const stand = sig(e); const file = await buildExport(e);
   await cloudUpload(file);
-  e.gesendetAm = new Date().toISOString(); e.gesendetStand = stand; e.wartet = false; e.gesendetPer = 'cloud';
+  e.gesendetAm = new Date().toISOString(); e.gesendetStand = stand; e.gesendetExport = file.exportiertAm || ''; e.wartet = false; e.gesendetPer = 'cloud';
   await erfPut(e); if (S.cur?.id === e.id) Object.assign(S.cur, { gesendetAm: e.gesendetAm, gesendetStand: stand, wartet: false, gesendetPer: 'cloud' });
 }
 let outboxRun = null;
@@ -2631,10 +2635,11 @@ const SC_STEPS = `<ol class="hint" style="padding-left:20px;margin:0;font-size:1
    - Optional: öffentlicher Freigabelink der Daten-Datei, falls der Server CORS erlaubt (Test-Knopf).
    Einstellungen in localStorage servicedata.nc = {on,url,user,dir,get:'app'|'kurzbefehl',link,direct}.
    Das App-Passwort wird nie gespeichert, nur zum Erzeugen des Headers benutzt. */
-const NC_SC_UP = 'An ServiceDATA', NC_SC_GET = 'ServiceDATA holen', NC_FILE = 'ServiceDATA-Mobil-Daten.json';
+const NC_SC_UP = 'An ServiceDATA', NC_FILE = 'ServiceDATA-Mobil-Daten.json';
 const ncCfg = () => { try { return JSON.parse(localStorage.getItem('servicedata.nc') || '{}') || {}; } catch { return {}; } };
 const ncSet = o => { try { localStorage.setItem('servicedata.nc', JSON.stringify({ ...ncCfg(), ...o })); } catch { } };
 const xMode = () => ncCfg().on ? 'nextcloud' : 'onedrive';
+const ncOne = (c = ncCfg()) => c.get !== 'app'; // Standard (4.5): ein Kurzbefehl sendet und holt die Daten
 function ncBase(u) {
   let b = String(u || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\/(index\.php|apps|login|s|remote\.php|public\.php)(\/.*)?$/, '');
   if (b && !/^https?:\/\//i.test(b)) b = 'https://' + b; return b;
@@ -2644,7 +2649,7 @@ const ncDav = c => `${ncBase(c.url)}/remote.php/dav/files/${encodeURIComponent(c
 const ncAuth = (user, pw) => 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode(user + ':' + pw)));
 function ncGetHint() {
   return ncCfg().direct ? 'Die Daten werden direkt über den Freigabelink aus der Nextcloud geladen, auch automatisch beim Öffnen der App.'
-    : ncCfg().get === 'kurzbefehl' ? 'Ein Tipp auf „Aktualisieren“ startet den Kurzbefehl „ServiceDATA holen“. Danach zurück in die App wechseln und die Datei übernehmen.'
+    : ncOne() ? 'Ein Tipp auf „Aktualisieren“ startet den Kurzbefehl „An ServiceDATA“. Er holt die neuen Daten, danach zurück in die App wechseln und die Datei übernehmen.'
     : 'Ein Tipp auf „Aktualisieren“ öffnet die Dateiauswahl. Dort in der Nextcloud im Austauschordner die Datei ServiceDATA-Mobil-Daten.json antippen. Das iPhone merkt sich den Ordner.';
 }
 function sendHintHTML() {
@@ -2678,19 +2683,24 @@ function refreshStamm() {
     catch (e) { toast('Laden über den Freigabelink fehlgeschlagen: ' + e.message, true, 5000); return false; }
     finally { busy(-1); }
   })();
-  if (c.on && c.get === 'kurzbefehl') {
+  if (c.on && ncOne(c)) {
     try { localStorage.setItem('servicedata.ncPending', String(Date.now())); } catch { }
-    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(NC_SC_GET);
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(NC_SC_UP);
     return Promise.resolve(false);
   }
   return importStamm();
 }
 // Zurück vom Kurzbefehl „ServiceDATA holen“: Datei übernehmen (Button = Nutzeraktion für die Dateiauswahl)
+function ncAfterSend() {
+  const c = ncCfg(); if (!c.on || !ncOne(c) || c.direct) return;
+  try { localStorage.setItem('servicedata.ncPending', String(Date.now())); } catch { }
+  setTimeout(ncReturnCheck, 900);
+}
 function ncReturnCheck() {
   let t = 0; try { t = +localStorage.getItem('servicedata.ncPending') || 0; } catch { }
   if (!t || Date.now() - t > 15 * 60000 || $('.sheet-bg')) return;
   try { localStorage.removeItem('servicedata.ncPending'); } catch { }
-  sheet(`<h3>Daten übernehmen</h3><p class="hint" style="font-size:15px">Der Kurzbefehl hat die Datei <b>ServiceDATA-Mobil-Daten.json</b> geholt. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA).</p><div class="btns"><button class="btn pri" id="ncTake">${IC.dl} Datei übernehmen</button><button class="btn" data-close="">Später</button></div>`,
+  sheet(`<h3>Neue Daten übernehmen</h3><p class="hint" style="font-size:15px">Der Kurzbefehl hat die Datei <b>ServiceDATA-Mobil-Daten.json</b> geholt. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA). Damit siehst du auch, was der PC schon übernommen hat.</p><div class="btns"><button class="btn pri" id="ncTake">${IC.dl} Datei übernehmen</button><button class="btn" data-close="">Später</button></div>`,
     (el, close) => { $('#ncTake', el).onclick = () => { close(null); importStamm().then(ok => { if (ok) route(); }); }; });
 }
 let ncAutoAt = 0;
@@ -2704,6 +2714,10 @@ addEventListener('pageshow', () => setTimeout(() => { ncReturnCheck(); ncAuto();
 
 let NC_OUT = ''; // erzeugte Werte nur im Arbeitsspeicher (enthalten das App-Passwort), überleben das Neuzeichnen der Einstellungen
 const copyBox = (id, label, v) => `<div class="lbl" style="margin-top:12px">${label}</div><div class="withbtn"><input class="inp" id="${id}" value="${esc(v)}" readonly data-notr style="font-family:ui-monospace,Menlo,monospace;font-size:13px"><button class="scanbtn" data-copy="${id}" aria-label="Kopieren">${IC.copy}</button></div>`;
+// Einrichtungs-QR vom PC (ServiceDATA v0.71): {"sd":"nc","v":1,"url","dir","user","name"}
+function ncQrParse(t) {
+  try { const j = JSON.parse(String(t).trim()); if (j?.sd !== 'nc' || !j.url) return null; return { url: String(j.url), dir: String(j.dir || ''), user: String(j.user || ''), name: String(j.name || '').trim() }; } catch { return null; }
+}
 function xchgHTML() {
   const m = xMode(), c = ncCfg();
   const seg = `<div class="theme-seg lang-seg" style="margin-bottom:14px"><button data-xm="onedrive" class="${m === 'onedrive' ? 'on' : ''}">OneDrive</button><button data-xm="nextcloud" class="${m === 'nextcloud' ? 'on' : ''}">Nextcloud</button></div>`;
@@ -2711,29 +2725,33 @@ function xchgHTML() {
   return `<div class="card"><h2>Datenaustausch mit dem PC</h2>${seg}
     <p class="hint" style="margin-top:0">Am PC: Nextcloud-Desktop-Client installieren, darin einen Ordner <b>ServiceDATA-Austausch</b> anlegen und mit den Kollegen teilen. In ServiceDATA unter <b>iPhone-Erfassung</b> diesen Ordner als Austauschordner wählen.</p>
     <h3 class="sch">1 · Deine Nextcloud</h3>
+    <button class="btn" id="ncQr" style="margin-bottom:8px">${IC.scan} QR-Code vom PC scannen</button>
+    <p class="hint" style="margin-top:0">Den QR-Code zeigt ServiceDATA am PC unter <b>iPhone-Erfassung</b> › <b>iPhone per QR-Code einrichten</b>. Dann sind Adresse, Ordner und Benutzername schon ausgefüllt.</p>
     <div class="f"><label for="ncUrl">Nextcloud-Adresse</label><input class="inp" id="ncUrl" type="url" value="${esc(c.url || '')}" placeholder="https://cloud.firma.de" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f"><label for="ncUser">Benutzername</label><input class="inp" id="ncUser" value="${esc(c.user || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f"><label for="ncDirI">Austauschordner in deiner Nextcloud</label><input class="inp" id="ncDirI" value="${esc(ncDir(c))}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="f"><label for="ncPw">App-Passwort</label><input class="inp" id="ncPw" type="password" autocomplete="off" placeholder="Nextcloud › Einstellungen › Sicherheit"></div>
     <p class="hint" style="margin-top:-4px">App-Passwort anlegen: Nextcloud im Browser › Profilbild › <b>Persönliche Einstellungen</b> › <b>Sicherheit</b> › Name „iPhone ServiceDATA“ › <b>Neues App-Passwort erstellen</b>. Es wird hier nicht gespeichert.</p>
-    <button class="btn pri" id="ncGen">Werte für die Kurzbefehle erzeugen</button><div id="ncOut">${NC_OUT}</div>
-    <h3 class="sch">2 · Senden: Kurzbefehl „An ServiceDATA“</h3>
-    <ol class="hint sc-ol">
+    <button class="btn pri" id="ncGen">Werte für den Kurzbefehl erzeugen</button><div id="ncOut">${NC_OUT}</div>
+    <h3 class="sch">2 · Neue Daten holen</h3>
+    <div class="theme-seg lang-seg" style="margin-bottom:10px"><button data-ncget="kurzbefehl" class="${ncOne(c) ? 'on' : ''}">Im selben Kurzbefehl</button><button data-ncget="app" class="${ncOne(c) ? '' : 'on'}">Nextcloud-App</button></div>
+    <p class="hint">${ncOne(c) ? 'Empfohlen: Ein Kurzbefehl sendet die Erfassung und holt gleich danach die neuen Daten vom PC. „Aktualisieren“ startet denselben Kurzbefehl, dann werden nur die Daten geholt.' : 'Gesendet wird mit dem Kurzbefehl. Die Daten holst du bei „Aktualisieren“ in der Dateiauswahl: Durchsuchen › Nextcloud › Austauschordner › ServiceDATA-Mobil-Daten.json. Dafür muss die Nextcloud-App installiert und angemeldet sein.'}</p>
+    <h3 class="sch">3 · Kurzbefehl „An ServiceDATA“ anlegen</h3>
+    ${ncOne(c) ? `<ol class="hint sc-ol">
+      <li>App <b>Kurzbefehle</b> › oben rechts <b>+</b> › Name <b>An ServiceDATA</b> (genau so schreiben).</li>
+      <li>Unten auf <b>ⓘ</b> › <b>„Im Share-Sheet anzeigen“</b> einschalten, bei „Eingabe“ nur <b>Dateien</b> lassen. Bei „Wenn keine Eingabe vorhanden“ <b>Fortfahren</b> wählen.</li>
+      <li>Aktion <b>„Wenn“</b> hinzufügen: <b>Kurzbefehleingabe</b> › <b>hat einen Wert</b>.</li>
+      <li>Zwischen „Wenn“ und „Sonst“ einfügen: <b>„Details von Dateien abrufen“</b> › <b>Name</b>. Danach <b>„Inhalte von URL abrufen“</b>: URL = Wert <b>A</b>, direkt dahinter die Variable <b>Name</b> und <b>.zip</b>. Über <b>›</b>: Methode <b>PUT</b>, Header <b>Authorization</b> = Wert <b>B</b>, Anfragetext <b>Datei</b> › <b>Kurzbefehleingabe</b>.</li>
+      <li>Unter „Ende Wenn“: noch einmal <b>„Inhalte von URL abrufen“</b>: URL = Wert <b>C</b>, Methode <b>GET</b>, Header <b>Authorization</b> = Wert <b>B</b>.</li>
+      <li>Danach <b>„Namen festlegen“</b>: <b>ServiceDATA-Mobil-Daten.json</b>. Dann <b>„Datei sichern“</b>: „Fragen, wo gesichert werden soll“ aus, Ordner <b>Auf meinem iPhone › ServiceDATA</b> (dort neu anlegen), „Überschreiben“ ein.</li>
+      <li>Fertig. Senden: <b>An ServiceDATA senden</b> › im Teilen-Menü <b>An ServiceDATA</b>. Zurück in der App einmal <b>Datei übernehmen</b> tippen, dann sind auch die neuen Daten da.</li></ol>`
+      : `<ol class="hint sc-ol">
       <li>App <b>Kurzbefehle</b> › oben rechts <b>+</b> › Name <b>An ServiceDATA</b>.</li>
       <li>Unten auf <b>ⓘ</b> › <b>„Im Share-Sheet anzeigen“</b> einschalten. Bei „Eingabe“ nur <b>Dateien</b> lassen.</li>
       <li>Aktion <b>„Details von Dateien abrufen“</b> hinzufügen, darin <b>Name</b> auswählen.</li>
       <li>Aktion <b>„Inhalte von URL abrufen“</b> hinzufügen. Als URL Wert <b>A</b> einfügen, direkt dahinter die Variable <b>Name</b> und dann <b>.zip</b> anhängen.</li>
       <li>In der Aktion auf <b>›</b> tippen: Methode <b>PUT</b>, Header <b>Authorization</b> mit Wert <b>B</b>, Anfragetext <b>Datei</b> › <b>Kurzbefehleingabe</b>.</li>
-      <li>Aktion <b>„Mitteilung anzeigen“</b> mit dem Text <b>An ServiceDATA gesendet</b>. Fertig.</li></ol>
-    <h3 class="sch">3 · Daten holen</h3>
-    <div class="theme-seg lang-seg" style="margin-bottom:10px"><button data-ncget="app" class="${c.get !== 'kurzbefehl' ? 'on' : ''}">Nextcloud-App</button><button data-ncget="kurzbefehl" class="${c.get === 'kurzbefehl' ? 'on' : ''}">Kurzbefehl</button></div>
-    ${c.get !== 'kurzbefehl' ? `<p class="hint">Die App <b>Nextcloud</b> aus dem App Store installieren und anmelden. Dann bei „Aktualisieren“ in der Dateiauswahl <b>Durchsuchen</b> › <b>Nextcloud</b> › Austauschordner › <b>ServiceDATA-Mobil-Daten.json</b> antippen. Das iPhone merkt sich den Ordner.</p>`
-      : `<ol class="hint sc-ol">
-      <li>Neuer Kurzbefehl mit dem Namen <b>ServiceDATA holen</b> (genau so schreiben).</li>
-      <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL Wert <b>C</b>, Methode <b>GET</b>, Header <b>Authorization</b> mit Wert <b>B</b>.</li>
-      <li>Aktion <b>„Namen festlegen“</b>: <b>ServiceDATA-Mobil-Daten.json</b>.</li>
-      <li>Aktion <b>„Datei sichern“</b>: „Fragen, wo gesichert werden soll“ ausschalten, Ordner <b>Auf meinem iPhone › ServiceDATA</b> wählen (Ordner dort neu anlegen), <b>„Überschreiben“</b> einschalten.</li>
-      <li>Ab jetzt: in der App auf <b>Aktualisieren</b> tippen, der Kurzbefehl läuft, dann zurück in die App wechseln und <b>Datei übernehmen</b> tippen.</li></ol>`}
+      <li>Aktion <b>„Mitteilung anzeigen“</b> mit dem Text <b>An ServiceDATA gesendet</b>. Fertig.</li></ol>`}
     <details style="margin-top:12px"><summary class="hint">Direkt laden über Freigabelink (ausprobieren)</summary>
       <p class="hint" style="margin-top:8px">In der Nextcloud nur die Datei <b>ServiceDATA-Mobil-Daten.json</b> teilen (Link teilen, nur lesen) und den Link hier einfügen. Klappt der Test, lädt die App die Daten ganz automatisch. Der Link enthält Kundendaten: nicht weitergeben.</p>
       <div class="f"><input class="inp" id="ncLink" type="url" value="${esc(c.link || '')}" placeholder="https://cloud.firma.de/s/…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -2744,6 +2762,13 @@ function xchgHTML() {
 function wireXchg() {
   $$('[data-xm]').forEach(b => b.onclick = () => { ncSet({ on: b.dataset.xm === 'nextcloud' }); renderSettings(); });
   $$('[data-ncget]').forEach(b => b.onclick = () => { ncSet({ get: b.dataset.ncget }); renderSettings(); });
+  $('#ncQr') && ($('#ncQr').onclick = async () => {
+    const t = await scanner('QR-Code vom PC scannen'); if (!t) return;
+    const q = ncQrParse(t); if (!q) return toast('Das ist kein Einrichtungs-QR-Code von ServiceDATA', true, 3500);
+    ncSet({ on: true, url: q.url, dir: q.dir || ncCfg().dir, ...(q.user ? { user: q.user } : {}) });
+    if (q.name && q.name !== S.user) { S.user = q.name; await kvSet('user', q.name); }
+    sunFun('hop'); toast('Übernommen. Jetzt nur noch das App-Passwort eintragen.', false, 4000); await renderSettings(); $('#ncPw')?.focus();
+  });
   const keep = () => ncSet({ url: $('#ncUrl').value.trim(), user: $('#ncUser').value.trim(), dir: $('#ncDirI').value.trim() });
   ['#ncUrl', '#ncUser', '#ncDirI'].forEach(k => $(k) && ($(k).onchange = keep));
   $('#ncGen') && ($('#ncGen').onclick = () => {
@@ -2751,7 +2776,7 @@ function wireXchg() {
     if (!ncBase(c.url) || !c.user || !pw) { $('#ncOut').innerHTML = '<div class="warn" style="margin-top:10px">Bitte Adresse, Benutzername und App-Passwort eintragen.</div>'; return; }
     const dav = ncDav(c);
     $('#ncOut').innerHTML = copyBox('ncA', 'A · Adresse zum Senden (Anfang)', dav + 'eingang/') + copyBox('ncB', 'B · Header „Authorization“', ncAuth(c.user, pw)) + copyBox('ncC', 'C · Adresse der Daten-Datei', dav + NC_FILE)
-      + `<p class="hint" style="margin-top:8px">Wert B enthält dein App-Passwort: nur in deine eigenen Kurzbefehle einfügen. In der Nextcloud kannst du es jederzeit widerrufen.</p>`;
+      + `<p class="hint" style="margin-top:8px">Wert B enthält dein App-Passwort: nur in deinen eigenen Kurzbefehl einfügen. In der Nextcloud kannst du es jederzeit widerrufen.</p>`;
     NC_OUT = $('#ncOut').innerHTML; $('#ncPw').value = ''; wireCopy();
   });
   function wireCopy() {
@@ -2827,6 +2852,22 @@ Object.assign(EN, {
   'Unten auf': 'At the bottom tap', '(Details) tippen ›': '(Details) ›', '„Im Share-Sheet anzeigen“': '“Show in Share Sheet”', 'einschalten. Bei „Eingabe“ nur': 'on. Under “Input” keep only', 'Dateien': 'Files', 'lassen.': '.',
   'Fertig. Ab jetzt:': 'Done. From now on:', 'An ServiceDATA senden': 'Send to ServiceDATA', '› im Teilen-Menü': '› in the share menu', '. Zwei Tipps, ohne Ordner suchen.': '. Two taps, no folder searching.',
   'Lässt sich OneDrive in Schritt 4 nicht auswählen, einfach weiter „In Dateien sichern“ nehmen. Das iPhone merkt sich den zuletzt benutzten Ordner.': 'If OneDrive can’t be selected in step 4, just keep using “Save to Files”. The iPhone remembers the last folder used.',
+  // Nextcloud 4.5
+  'QR-Code vom PC scannen': 'Scan QR code from PC', 'Den QR-Code zeigt ServiceDATA am PC unter': 'ServiceDATA on the PC shows the QR code under', 'iPhone per QR-Code einrichten': 'Set up iPhone via QR code',
+  '. Dann sind Adresse, Ordner und Benutzername schon ausgefüllt.': '. Address, folder and user name are then filled in.',
+  'Werte für den Kurzbefehl erzeugen': 'Create values for the shortcut', '2 · Neue Daten holen': '2 · Getting new data', 'hinzufügen:': 'add:', 'Im selben Kurzbefehl': 'In the same shortcut',
+  'Empfohlen: Ein Kurzbefehl sendet die Erfassung und holt gleich danach die neuen Daten vom PC. „Aktualisieren“ startet denselben Kurzbefehl, dann werden nur die Daten geholt.': 'Recommended: one shortcut sends the entry and then fetches the new data from the PC. “Refresh” starts the same shortcut, which then only fetches the data.',
+  'Gesendet wird mit dem Kurzbefehl. Die Daten holst du bei „Aktualisieren“ in der Dateiauswahl: Durchsuchen › Nextcloud › Austauschordner › ServiceDATA-Mobil-Daten.json. Dafür muss die Nextcloud-App installiert und angemeldet sein.': 'Sending uses the shortcut. You get the data on “Refresh” in the file picker: Browse › Nextcloud › exchange folder › ServiceDATA-Mobil-Daten.json. The Nextcloud app must be installed and signed in.',
+  '3 · Kurzbefehl „An ServiceDATA“ anlegen': '3 · Create the shortcut “An ServiceDATA”',
+  '(genau so schreiben).': '(spell it exactly like this).', 'einschalten, bei „Eingabe“ nur': 'on, under “Input” keep only', 'lassen. Bei „Wenn keine Eingabe vorhanden“': '. Under “If there’s no input” choose', 'Fortfahren': 'Continue',
+  '„Wenn“': '“If”', 'hat einen Wert': 'has any value', 'Zwischen „Wenn“ und „Sonst“ einfügen:': 'Between “If” and “Otherwise” add:', '. Danach': '. Then', ': URL = Wert': ': URL = value', ', direkt dahinter die Variable': ', directly followed by the variable', 'und': 'and', '. Über': '. Via', ': Methode': ': method', ', Header': ', header', '= Wert': '= value', ', Anfragetext': ', request body',
+  'Unter „Ende Wenn“: noch einmal': 'Below “End If”: another', 'Danach': 'Then', '. Dann': '. Then', ': „Fragen, wo gesichert werden soll“ aus, Ordner': ': “Ask Where to Save” off, folder', '(dort neu anlegen), „Überschreiben“ ein.': '(create it there), “Overwrite If File Exists” on.',
+  'Fertig. Senden:': 'Done. Sending:', '. Zurück in der App einmal': '. Back in the app tap', 'tippen, dann sind auch die neuen Daten da.': 'once, then the new data is there too.',
+  'Neue Daten übernehmen': 'Use new data', '. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA). Damit siehst du auch, was der PC schon übernommen hat.': '. Now tap and pick the file (On My iPhone › ServiceDATA). This also shows what the PC has already taken over.',
+  'Vom PC übernommen': 'Taken over by the PC', 'Das ist kein Einrichtungs-QR-Code von ServiceDATA': 'This is not a ServiceDATA setup QR code', 'Übernommen. Jetzt nur noch das App-Passwort eintragen.': 'Done. Now just enter the app password.',
+  'Wert B enthält dein App-Passwort: nur in deinen eigenen Kurzbefehl einfügen. In der Nextcloud kannst du es jederzeit widerrufen.': 'Value B contains your app password: only paste it into your own shortcut. You can revoke it in Nextcloud at any time.',
+  'Ein Tipp auf „Aktualisieren“ startet den Kurzbefehl „An ServiceDATA“. Er holt die neuen Daten, danach zurück in die App wechseln und die Datei übernehmen.': 'Tapping “Refresh” starts the shortcut “An ServiceDATA”. It fetches the new data; then switch back to the app and use the file.',
+  'Noch nicht vom PC übernommen (sichtbar nach dem nächsten Aktualisieren).': 'Not yet taken over by the PC (visible after the next refresh).',
   // Datenaustausch / Nextcloud (4.4)
   'Datenaustausch mit dem PC': 'Data exchange with the PC', 'OneDrive': 'OneDrive', 'Nextcloud': 'Nextcloud',
   'Am PC: Nextcloud-Desktop-Client installieren, darin einen Ordner': 'On the PC: install the Nextcloud desktop client, create a folder', 'ServiceDATA-Austausch': 'ServiceDATA-Austausch',
@@ -2943,6 +2984,10 @@ EN_RX.push(
   [/^„(.+)“ wird mit allen Fotos von diesem Gerät gelöscht\. Was schon an ServiceDATA gesendet wurde, bleibt dort erhalten\.$/, '“$1” will be deleted from this device with all its photos. Whatever was already sent to ServiceDATA stays there.'],
   [/^„(.+)“ wird mit allen Fotos von diesem Gerät gelöscht\.$/, '“$1” will be deleted from this device with all its photos.'],
   [/^Gesendet am (.+)\. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation\.$/, 'Sent on $1. You can simply send later changes again: ServiceDATA then updates the same installation.'],
+  [/^Gesendet am (.+)\. Noch nicht vom PC übernommen \(sichtbar nach dem nächsten Aktualisieren\)\. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation\.$/, 'Sent on $1. Not yet taken over by the PC (visible after the next refresh). You can simply send later changes again: ServiceDATA then updates the same installation.'],
+  [/^Gesendet am (.+)\.$/, 'Sent on $1.'],
+  [/^am (.+?) von (.+?)\. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation\.$/, 'on $1 by $2. You can simply send later changes again: ServiceDATA then updates the same installation.'],
+  [/^am (.+?)\. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation\.$/, 'on $1. You can simply send later changes again: ServiceDATA then updates the same installation.'],
   [/^Seit dem Senden am (.+) geändert\. Bitte noch einmal senden\.$/, 'Changed since it was sent on $1. Please send again.'],
   [/^Daten geladen: (\d+) Installationen, (\d+) Produkte, (\d+) Einsätze$/, 'Data loaded: $1 installations, $2 products, $3 jobs'],
   [/^Datei konnte nicht gelesen werden: (.*)$/, 'File could not be read: $1'], [/^Datei konnte nicht erstellt werden: (.*)$/, 'File could not be created: $1'],
