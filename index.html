@@ -433,6 +433,40 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .tag.bearb{background:rgba(255,169,77,.2);color:var(--orange)}
 .tag.stoer{background:rgba(255,107,107,.2);color:var(--red)}
 
+/* ---- Diktat und Karte (Mobil 4.6) ---- */
+.f.has-mic{position:relative}
+.f.has-mic>textarea.inp,.f.has-mic>input.inp{padding-right:52px}
+.micbtn{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg2);color:var(--acc);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18);z-index:2}
+.micbtn.in{bottom:8px}
+.micbtn svg{width:19px;height:19px}
+.micbtn.on{background:var(--red);color:#fff;animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(235,0,0,.45)}50%{box-shadow:0 0 0 9px rgba(235,0,0,0)}}
+.inp.dict-on{border-color:var(--red)!important}
+.dict-pill{position:fixed;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%);z-index:95;background:var(--red);color:#fff;font-weight:650;font-size:14px;padding:8px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.dict-pill .dot{width:9px;height:9px;border-radius:50%;background:#fff;animation:micDot 1s infinite}
+@keyframes micDot{50%{opacity:.25}}
+nav.tabbar{grid-template-columns:repeat(5,1fr)}
+.kmap{height:min(56vh,520px);border-radius:var(--r);overflow:hidden;background:var(--card2);position:relative;z-index:0;box-shadow:var(--sh,none)}
+.kmap .leaflet-container,.kmap.leaflet-container{background:var(--card2);font:inherit}
+.kmap-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+.k-land{fill:var(--bg2);fill-opacity:1;stroke:var(--muted);stroke-opacity:.6}
+.kpin span{display:block;width:20px;height:20px;margin:2px;border-radius:50%;background:#1d5fb4;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.kpin.next span{background:#FFCC00}
+.kpin.stoer span{background:#eb0000}
+.kpin.me span{width:16px;height:16px;background:#0a84ff;animation:kMe 2s infinite}
+@keyframes kMe{0%{box-shadow:0 0 0 0 rgba(10,132,255,.5)}70%{box-shadow:0 0 0 14px rgba(10,132,255,0)}100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}}
+.klbl{background:rgba(255,255,255,.92);color:#001734;border:0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);font-weight:650;font-size:12px;padding:2px 7px}
+.klbl::before{display:none}
+.kmap:not(.lbl) .klbl{display:none}
+.kleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:10px 4px 0}
+.kleg span{display:flex;align-items:center;gap:5px}
+.kleg #kNet{color:var(--orange);font-weight:700}
+.kd{width:11px;height:11px;border-radius:50%;background:#1d5fb4;display:inline-block}
+.kd.next{background:#FFCC00}.kd.stoer{background:#eb0000}
+.kic svg{color:#1d5fb4}.kic.next svg{color:#d9a700}.kic.stoer svg{color:var(--red)}.kic.nopos{opacity:.45}
+.loc-card h2 svg{width:18px;height:18px;vertical-align:-3px}
+.btn svg{flex-shrink:0}
+
 /* ===================== Neues Erscheinungsbild (Mobil 4.0) =====================
    Ruhiger, moderner Stil wie aktuelle iOS-Apps: weniger Rahmen, weiche Flächen, große Überschriften,
    Tab-Leiste unten für die Hauptbereiche. Farben weiter nur über die Variablen der drei Designs. */
@@ -582,7 +616,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.5';
+const VERSION = '4.6';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -868,6 +902,7 @@ async function route() {
   }
   await flushSave(); S.cur = null;
   if (v === 'einstellungen') return renderSettings();
+  if (v === 'karte') return renderKarte(id ? decodeURIComponent(id) : '');
   if (v === 'i') return id ? renderInstall(decodeURIComponent(id), sub ? decodeURIComponent(sub) : '') : renderInstalls();
   return renderHome();
 }
@@ -903,6 +938,7 @@ function addTabbar(on) {
     <button data-tab="home" class="${on === 'home' ? 'on' : ''}">${TAB_IC.home}<span>Start</span></button>
     <button data-tab="i" class="${on === 'i' ? 'on' : ''}">${TAB_IC.list}<span>Installationen</span></button>
     <button data-tab="neu" class="tnew"><span class="pl">${IC.plus}</span><span>Erfassen</span></button>
+    <button data-tab="karte" class="${on === 'karte' ? 'on' : ''}">${IC.map}<span>Karte</span></button>
     <button data-tab="einstellungen" class="${on === 'einstellungen' ? 'on' : ''}">${IC.gear}<span>Einstellungen</span></button></nav>`);
 }
 async function newInstallFlow() { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); }
@@ -1103,6 +1139,7 @@ async function renderErf(step) {
       <div class="row2"><div class="f"><label for="fLand">Land</label><select class="inp" id="fLand" data-k="land"><option value=""></option>${Object.keys(LAENDER).map(l => `<option>${esc(l)}</option>`).join('')}${d.land && !LAENDER[d.land] ? `<option>${esc(d.land)}</option>` : ''}</select></div>
       <div class="f"><label for="fBl">Bundesland</label><select class="inp" id="fBl" data-k="bundesland">${blOpts(d.land, d.bundesland)}</select></div></div>
     </div>
+    ${locCardHTML(d.ort, true)}
     <div class="card"><h2>Techniker</h2><div class="chips" id="techChips">${d.techniker.map((t, i) => `<button class="chip x on" data-rt="${i}">${esc(t)}<i>×</i></button>`).join('')}</div>
       ${techs.length ? `<div class="lbl" style="margin-top:12px">Kollegen hinzufügen</div><div class="chips">${techs.map(t => `<button class="chip" data-at="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
       <div class="withbtn" style="margin-top:10px"><input class="inp" id="techNew" placeholder="Weiterer Name" enterkeyhint="done"><button class="scanbtn" id="techAdd" aria-label="Hinzufügen">${IC.plus}</button></div></div>`;
@@ -1139,7 +1176,7 @@ async function renderErf(step) {
     body = `<div class="card"><h2>Status</h2><div class="seg" id="stSeg">${Object.entries(STATUS).map(([k, l]) => `<button data-st="${k}" class="st-${k} ${d.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="f" id="stoerBox" style="margin-top:12px;${d.status === 'stoerung' ? '' : 'display:none'}"><label>Was ist das Problem?</label><textarea class="inp" data-k="stoerungText" rows="3"></textarea></div>
       <div class="tgl"><span>Noch in Bearbeitung</span><label class="sw"><input type="checkbox" data-k="inBearbeitung"><span></span></label></div></div>
-      <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon auf der Tastatur zum Diktieren"></textarea></div>
+      <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon-Knopf zum Diktieren"></textarea></div>
       <div class="f"><label>Einstellungen</label><textarea class="inp" data-k="einstellungen" placeholder="z. B. Denomination, Limits, Konfiguration"></textarea></div></div>
       <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd>${nPl ? `<dt>Aufstellplan</dt><dd>${nPl - unPl} von ${nPl} Maschinen</dd>` : ''}</dl>
       ${nPl - unPl ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
@@ -1238,7 +1275,7 @@ function renderMachine(gid) {
       ${ga ? `<div class="f"><label for="gSp">Spiel <span id="gSpN" style="font-weight:400;color:var(--muted)">${esc(spielName(g.spiel))}</span></label><input class="inp" id="gSp" data-k="spiel" list="spList" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Abkürzung, z. B. GGZ1" enterkeyhint="next"><datalist id="spList">${(S.stamm?.spiele || []).map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('')}</datalist></div>` : ''}
       <div class="f"><label for="gSw">${ga ? 'Version' : 'Software'}</label><input class="inp" id="gSw" data-k="software" autocomplete="off" spellcheck="false" enterkeyhint="next" ${ga ? 'placeholder="z. B. GreatDane-c04f"' : kat === 'magie' ? 'placeholder="z. B. Spielbank 53 23-3 MSpace CC2"' : ''}>${sws.length ? `<div class="chips">${sws.map(s => `<button class="chip" data-sw="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}</div>
       <div class="f" ${hasDongle(g) ? '' : 'style="display:none"'}><label for="gDg">Dongle</label><div class="withbtn"><input class="inp" id="gDg" data-k="dongle" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"><button class="scanbtn" data-scan="dongle" aria-label="Dongle scannen">${IC.scan}</button></div></div>
-      <div class="f"><label for="gNo">Notiz</label><input class="inp" id="gNo" data-k="notiz" autocomplete="off" enterkeyhint="done"></div>
+      <div class="f"><label for="gNo">Notiz</label><input class="inp" id="gNo" data-k="notiz" data-dict autocomplete="off" enterkeyhint="done"></div>
     </div>
     <div class="card"><h2>Fotos dieser Maschine</h2>
       ${phs.length ? `<div class="pgrid" style="margin-bottom:10px">${phs.map(f => `<button class="ph" data-pid="${f.id}"><img alt=""><span>${esc(f.titel || '')}</span></button>`).join('')}</div>` : ''}
@@ -1653,6 +1690,7 @@ async function renderInstall(id, hl) {
     <div class="card"><div style="margin-bottom:10px">${ST_TAGS(x)}</div>
       <dl class="sum">${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
+    ${x.ort ? locCardHTML(x.ort) : ''}
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
     ${(x.geraete || []).map((g, i) => { const p = prodById(g.gehaeuseId); return `<div class="mcard" ${isHl(g) ? 'style="border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,204,0,.35)" data-hl' : ''}><span class="num">${i + 1}</span><span class="thumb">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="t1">${esc(p?.name || g.gehaeuseName || 'Gehäuse unbekannt')}</div>
       <div class="kv"><span>SN <b>${esc(g.seriennummer || '–')}</b></span>${g.spiel ? `<span>Spiel <b>${esc(spielLabel(g.spiel))}</b></span>` : ''}${g.software ? `<span>${g.spiel || katOf(x) === 'gamingarts' ? 'Version' : 'SW'} <b>${esc(g.software)}</b></span>` : ''}${g.dongle ? `<span>Dongle <b>${esc(g.dongle)}</b></span>` : ''}</div>${g.notiz ? `<div class="kv">${esc(g.notiz)}</div>` : ''}</span></div>`; }).join('') || '<div class="empty">Keine Maschinen</div>'}
@@ -2271,6 +2309,7 @@ async function buildExport(e) {
   d.techniker = uniq(d.techniker);
   d.kontakte = d.kontakte.filter(k => k.name || k.telefon || k.email);
   const out = { format: FORMAT, version: FORMAT_VER, app: 'ServiceDATA Mobil ' + VERSION, mobilId: e.id, basisId: e.basisId || '', basisRev: e.basisRev || 0, basis: e.basis || null, von: S.user, erstelltAm: e.erstelltAm, exportiertAm: new Date().toISOString(), daten: d, fotos: e.fotos.map(f => ({ id: f.id, datei: f.datei, titel: f.titel || '', von: f.von || S.user, am: f.am, ...(f.geraetId ? { geraetId: f.geraetId } : {}) })) };
+  const sto = geoExport(d.ort); if (sto) out.standort = sto; // auf dem iPhone gespeicherte Position der Location
   const files = [{ name: 'erfassung.json', data: new TextEncoder().encode(JSON.stringify(out, null, 2)) }];
   for (const f of e.fotos) { const b = await blobGet(f.id); if (b) files.push({ name: 'fotos/' + f.datei, data: b }); }
   const name = `SD-Mobil_${d.datum || today()}_${slug(d.ort) || 'installation'}_${e.id.slice(-5)}.zip`;
@@ -3118,6 +3157,346 @@ function applyLang(l) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang-set]'); if (b && b.dataset.langSet !== LANG) applyLang(b.dataset.langSet); });
 document.documentElement.lang = LANG; if (LANG === 'en') trNode(document.body);
+
+/* ---------------- Diktat (Mobil 4.6) ----------------
+   Mikrofon-Knopf in allen mehrzeiligen Feldern (Notizen, Störung, Einstellungen, Progressive-Notiz)
+   und in Feldern mit data-dict (Maschinen-Notiz). Nutzt die Spracherkennung von Safari, wenn sie
+   in der Home-Bildschirm-App verfügbar ist; sonst (oder ohne Netz) öffnet der Knopf die Tastatur,
+   deren Mikrofon-Taste auch offline diktiert. Sprachbefehle: „neue Zeile“, „neuer Absatz“, „Komma“,
+   „Punkt“, „Fragezeichen“, „Doppelpunkt“. */
+Object.assign(IC, {
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
+  locate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
+  apple: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>',
+  gmaps: '<svg viewBox="0 0 24 24"><path fill="#ea4335" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>'
+});
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+let DIC = null;
+const dictMode = () => { try { return localStorage.getItem('servicedata.diktat') || 'auto'; } catch { return 'auto'; } };
+const dictSetMode = m => { try { localStorage.setItem('servicedata.diktat', m); } catch { } };
+function dictAttach() {
+  for (const el of $$('#app textarea.inp:not([data-nodict]), #app input.inp[data-dict]')) {
+    if (el.nextElementSibling?.classList.contains('micbtn')) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn' + (el.tagName === 'INPUT' ? ' in' : ''); b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic;
+    el.after(b); el.parentElement.classList.add('has-mic');
+    // pointerdown statt click: das Feld verliert so nicht vorher den Fokus (Tastatur bleibt offen)
+    b.addEventListener('pointerdown', ev => ev.preventDefault());
+    b.addEventListener('click', () => dictToggle(el, b));
+  }
+}
+let dictQ = false;
+new MutationObserver(() => { if (dictQ) return; dictQ = true; queueMicrotask(() => { dictQ = false; dictAttach(); }); }).observe($('#app'), { childList: true, subtree: true });
+addEventListener('hashchange', () => dictStop());
+function dictClean(t) {
+  const R = LANG === 'en'
+    ? [[/\s*\bnew paragraph\b\s*/gi, '\n\n'], [/\s*\bnew line\b\s*/gi, '\n'], [/\s+comma\b/gi, ','], [/\s+(full stop|period)\b/gi, '.'], [/\s+question mark\b/gi, '?'], [/\s+colon\b/gi, ':']]
+    : [[/\s*\bneuer Absatz\b\s*/gi, '\n\n'], [/\s*\bneue Zeile\b\s*/gi, '\n'], [/\s+Komma\b/gi, ','], [/\s+Doppelpunkt\b/gi, ':'], [/\s+Punkt\b/gi, '.'], [/\s+Fragezeichen\b/gi, '?']];
+  for (const [rx, r] of R) t = t.replace(rx, r);
+  return t.replace(/([.?!:]\s+|\n)([a-zäöü])/g, (m, a, b) => a + b.toUpperCase());
+}
+function dictKeyboard(el, why) {
+  try { el.focus(); const n = el.value.length; el.setSelectionRange?.(n, n); } catch { }
+  const msg = why === 'network' ? 'Die Spracherkennung braucht Internet. Tippe auf das Mikrofon unten auf der Tastatur – das diktiert auch offline.'
+    : 'Tippe auf das Mikrofon unten auf der Tastatur (neben der Leertaste) und sprich einfach los.';
+  toast(msg, false, 6000);
+}
+function dictStop(ended) {
+  const D = DIC; if (!D) return; DIC = null;
+  D.b.classList.remove('on'); D.el.classList.remove('dict-on'); $('.dict-pill')?.remove();
+  if (!ended) { try { D.r.stop(); } catch { } }
+  D.el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function dictToggle(el, b) {
+  if (DIC) { const same = DIC.el === el; dictStop(); if (same) return; }
+  if (!SRC || dictMode() === 'tastatur') return dictKeyboard(el);
+  let r; try { r = new SRC(); } catch { return dictKeyboard(el); }
+  r.lang = LANG === 'en' ? 'en-GB' : 'de-DE'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  const s0 = el.selectionStart ?? el.value.length, s1 = el.selectionEnd ?? s0;
+  const before = el.value.slice(0, s0), after = el.value.slice(s1);
+  const D = DIC = { r, el, b, got: false };
+  r.onresult = ev => {
+    if (DIC !== D) return; D.got = true;
+    let parts = []; for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript.trim());
+    // Safari liefert manchmal jedes Teilergebnis noch einmal komplett im nächsten: dann nur das längste behalten
+    parts = parts.filter((p, i) => p && !(parts[i + 1] || '').startsWith(p));
+    const txt = dictClean(parts.join(' '));
+    const pre = before && !/\s$/.test(before) && txt && !/^[\n,.?:]/.test(txt) ? before + ' ' : before;
+    const post = after && !/^\s/.test(after) ? ' ' + after : after;
+    el.value = pre + txt + post; const c = (pre + txt).length; try { el.setSelectionRange(c, c); } catch { }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  r.onerror = ev => {
+    if (DIC !== D) return; const c = ev.error; dictStop(true);
+    if (c === 'service-not-allowed') { dictSetMode('tastatur'); dictKeyboard(el); }
+    else if (c === 'not-allowed') toast('Kein Zugriff aufs Mikrofon. Erlaube es in den iPhone-Einstellungen oder nutze das Mikrofon der Tastatur.', true, 6000);
+    else if (c === 'network') dictKeyboard(el, 'network');
+    else if (c === 'no-speech') toast('Nichts gehört – tippe nochmal aufs Mikrofon.');
+    else if (c !== 'aborted') dictKeyboard(el);
+  };
+  r.onend = () => { if (DIC === D) dictStop(true); };
+  try { r.start(); } catch { DIC = null; return dictKeyboard(el); }
+  b.classList.add('on'); el.classList.add('dict-on');
+  const p = document.createElement('div'); p.className = 'dict-pill'; p.innerHTML = `<span class="dot"></span><span>Hört zu … zum Beenden aufs Mikrofon tippen</span>`; document.body.append(p);
+}
+
+/* ---------------- Karte der Locations (Mobil 4.6) ----------------
+   Leaflet (karte/leaflet.js) mit OpenStreetMap-Kacheln. Angesehene Kacheln speichert der Service Worker
+   (Cache „sdkarte-tiles“), dazu „Kartenausschnitte offline speichern“. Ohne Netz bleiben die Länderumrisse
+   (karte/europa.json, Natural Earth) und alle Locations sichtbar.
+   Position einer Location: am PC gepflegt (locations[].lat/lon/adresse in der Daten-Datei) oder auf dem
+   iPhone gespeichert (kv 'geo': „Hier bin ich“ per GPS oder Adresssuche). Auf dem iPhone gespeicherte
+   Positionen gehen mit der nächsten Erfassung dieser Location als „standort“ an ServiceDATA. */
+const geoKey = o => String(o || '').trim().toLowerCase();
+const GEO_P = kvGet('geo').then(g => { S.geo = g || {}; }).catch(() => { S.geo = {}; });
+const geoNum = v => v === '' || v == null ? NaN : +v;
+function geoOf(ort) {
+  const k = geoKey(ort); if (!k) return null;
+  const pc = (S.stamm?.locations || []).find(l => geoKey(l.ort) === k);
+  const lc = (S.geo || {})[k]; const li = locOf(ort);
+  const base = { ort: pc?.ort || li?.ort || String(ort).trim(), adresse: lc?.adresse || pc?.adresse || '', land: pc?.land || li?.land || '', bundesland: pc?.bundesland || li?.bundesland || '', lokal: !!lc };
+  if (lc && isFinite(geoNum(lc.lat))) return { ...base, lat: +lc.lat, lon: +lc.lon, quelle: lc.quelle || 'gps', genau: lc.genau, am: lc.am };
+  if (pc && isFinite(geoNum(pc.lat)) && isFinite(geoNum(pc.lon))) return { ...base, lat: +pc.lat, lon: +pc.lon, quelle: 'pc' };
+  return { ...base, lat: null, lon: null, quelle: '' };
+}
+const hasPos = g => g && g.lat != null && isFinite(g.lat);
+async function geoPut(ort, v) {
+  await GEO_P; const k = geoKey(ort); if (!k) return;
+  if (v) S.geo[k] = { ort: String(ort).trim(), ...v, am: new Date().toISOString(), von: S.user }; else delete S.geo[k];
+  await kvSet('geo', S.geo);
+}
+// Für den Export: nur Positionen, die auf diesem iPhone gespeichert wurden
+function geoExport(ort) { const lc = (S.geo || {})[geoKey(ort)]; return lc && isFinite(geoNum(lc.lat)) ? { ort: lc.ort || ort, lat: +lc.lat, lon: +lc.lon, genau: lc.genau ? Math.round(lc.genau) : null, adresse: lc.adresse || '', quelle: lc.quelle || 'gps', am: lc.am || '', von: lc.von || S.user } : null; }
+const geoQuery = g => [g.adresse || g.ort, g.adresse ? '' : g.bundesland, g.adresse ? '' : g.land].filter(Boolean).join(', ');
+function mapsUrl(g, app) {
+  const ll = hasPos(g) ? `${g.lat.toFixed(6)},${g.lon.toFixed(6)}` : '';
+  if (app === 'apple') return ll ? `https://maps.apple.com/?daddr=${ll}&q=${encodeURIComponent(g.ort)}&dirflg=d` : `https://maps.apple.com/?daddr=${encodeURIComponent(geoQuery(g))}&dirflg=d`;
+  return `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${ll || encodeURIComponent(geoQuery(g))}`;
+}
+const geoSrcText = g => !hasPos(g) ? 'Noch keine Position gespeichert. Apple Karten und Google Maps suchen dann nach dem Namen.'
+  : g.quelle === 'pc' ? 'Position aus ServiceDATA' : g.quelle === 'suche' ? 'Position per Adresssuche auf diesem iPhone gespeichert' : `Position auf diesem iPhone gespeichert${g.genau ? ' (± ' + Math.round(g.genau) + ' m)' : ''}`;
+function distKm(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const fmtKm = k => k < 1 ? Math.round(k * 1000) + ' m' : k < 20 ? k.toFixed(1).replace('.', LANG === 'en' ? '.' : ',') + ' km' : Math.round(k) + ' km';
+function myPos(timeout = 15000) {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('Standort ist auf diesem Gerät nicht verfügbar'));
+    navigator.geolocation.getCurrentPosition(p => { S.me = { lat: p.coords.latitude, lon: p.coords.longitude, genau: p.coords.accuracy, t: Date.now() }; res(S.me); },
+      e => rej(new Error(e.code === 1 ? 'Kein Zugriff auf den Standort. Erlaube ihn in den iPhone-Einstellungen › Datenschutz › Ortungsdienste.' : 'Standort konnte nicht bestimmt werden')), { enableHighAccuracy: true, timeout, maximumAge: 30000 });
+  });
+}
+function locStats(ort) {
+  const k = geoKey(ort), td = today();
+  const inst = (S.stamm?.installationen || []).filter(x => geoKey(x.ort) === k);
+  const eins = (S.stamm?.einsaetze || []).filter(x => geoKey(x.ort) === k);
+  const next = eins.filter(x => (x.mehrtaegig && x.datumBis > x.datum ? x.datumBis : x.datum) >= td && x.status !== 'installiert').sort((a, b) => (a.datum || '').localeCompare(b.datum || ''))[0];
+  return { n: inst.length, stoer: inst.some(x => x.status === 'stoerung') || eins.some(x => x.status === 'stoerung'), next };
+}
+function locCardHTML(ort, cur) {
+  const g = geoOf(ort);
+  if (!g && !cur) return '';
+  return `<div class="card loc-card"><h2>${IC.pin} ${cur ? 'Position der Location' : esc(g.ort)}</h2>
+    <p class="hint" style="margin:-2px 0 10px">${g ? esc(geoSrcText(g)) : 'Zuerst oben die Location eintragen.'}</p>
+    <div class="btns two"><button class="btn slim" data-geo="apple" ${cur ? 'data-geo-cur' : `data-ort="${esc(ort)}"`}>${IC.apple} Apple Karten</button><button class="btn slim" data-geo="google" ${cur ? 'data-geo-cur' : `data-ort="${esc(ort)}"`}>${IC.gmaps} Google Maps</button></div>
+    <div class="btns two" style="margin-top:8px"><button class="btn slim" data-geo="gps" ${cur ? 'data-geo-cur' : `data-ort="${esc(ort)}"`}>${IC.locate} Hier bin ich</button><button class="btn slim" data-geo="karte" ${cur ? 'data-geo-cur' : `data-ort="${esc(ort)}"`}>${IC.map} Auf der Karte</button></div></div>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-geo]'); if (!b) return;
+  const ort = b.hasAttribute('data-geo-cur') ? (S.cur?.daten?.ort || '') : b.dataset.ort;
+  if (!String(ort || '').trim()) return toast('Zuerst die Location eintragen', true);
+  await GEO_P; const g = geoOf(ort); const k = b.dataset.geo;
+  if (k === 'apple' || k === 'google') return window.open(mapsUrl(g, k), '_blank');
+  if (k === 'karte') return go('#/karte/' + encodeURIComponent(g.ort));
+  if (k === 'gps') { if (await geoSaveGps(ort)) { const c = b.closest('.loc-card'); if (c) c.outerHTML = locCardHTML(ort, b.hasAttribute('data-geo-cur')); } }
+});
+async function geoSaveGps(ort) {
+  const g = geoOf(ort);
+  if (hasPos(g) && !(await confirmSheet('Position ersetzen?', `${esc(g.ort)} hat schon eine Position (${esc(geoSrcText(g))}). Durch deinen aktuellen Standort ersetzen?`, 'Ersetzen'))) return false;
+  else if (!hasPos(g) && !(await confirmSheet('Bist du gerade dort?', `Dein aktueller Standort wird als Position von <b>${esc(g.ort)}</b> gespeichert. Nur benutzen, wenn du gerade in der Location bist.`, 'Position speichern'))) return false;
+  toast('Standort wird bestimmt …', false, 15000);
+  try {
+    const p = await myPos();
+    await geoPut(ort, { lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), genau: Math.round(p.genau), quelle: 'gps', adresse: g.adresse || '' });
+    toast(p.genau > 300 ? `Gespeichert, aber ungenau (± ${Math.round(p.genau)} m). Am besten draußen nochmal versuchen.` : `Position gespeichert (± ${Math.round(p.genau)} m). Sie geht mit der nächsten Erfassung an ServiceDATA.`, p.genau > 300, 5000);
+    return true;
+  } catch (e) { toast(e.message, true, 5000); return false; }
+}
+async function geoSearch(ort) {
+  if (!navigator.onLine) { toast('Die Adresssuche braucht Internet', true); return false; }
+  const g = geoOf(ort);
+  const v = await sheet(`<h3>Adresse suchen</h3><p class="hint" style="margin-top:-4px">Suche über OpenStreetMap. Am besten mit Straße und Ort.</p>
+    <div class="withbtn"><input class="inp" id="gsQ" enterkeyhint="search" autocomplete="off"><button class="scanbtn" id="gsGo" aria-label="Suchen">${IC.search}</button></div>
+    <div id="gsRes" style="margin-top:10px"></div><div class="btns" style="margin-top:10px"><button class="btn" data-close="">Abbrechen</button></div>`, (el, close) => {
+    const q = $('#gsQ', el); q.value = [g.adresse || g.ort, g.adresse ? '' : g.land].filter(Boolean).join(', ');
+    let res = [];
+    const run = async () => {
+      const box = $('#gsRes', el); box.innerHTML = '<div class="hint"><span class="spin" style="display:inline-block;vertical-align:-2px"></span> Suche …</div>';
+      try {
+        const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&accept-language=' + (LANG === 'en' ? 'en' : 'de') + '&q=' + encodeURIComponent(q.value.trim()));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        res = await r.json();
+        box.innerHTML = res.length ? res.map((x, i) => `<button class="item" data-gr="${i}"><span class="ic">${IC.pin}</span><span class="tx"><div class="t1">${esc(x.name || x.display_name.split(',')[0])}</div><div class="t2">${esc(x.display_name)}</div></span></button>`).join('') : '<div class="hint">Nichts gefunden. Anders schreiben, z. B. Straße und Ort.</div>';
+        $$('[data-gr]', box).forEach(b => b.onclick = () => close(res[+b.dataset.gr]));
+      } catch (e) { box.innerHTML = `<div class="warn">Suche fehlgeschlagen: ${esc(e.message)}</div>`; }
+    };
+    $('#gsGo', el).onclick = run; q.onkeydown = e => { if (e.key === 'Enter') { q.blur(); run(); } };
+    run();
+  });
+  if (!v || typeof v !== 'object') return false;
+  await geoPut(ort, { lat: +(+v.lat).toFixed(6), lon: +(+v.lon).toFixed(6), quelle: 'suche', adresse: v.display_name.split(',').slice(0, 4).join(',').trim() });
+  toast('Position gespeichert. Sie geht mit der nächsten Erfassung an ServiceDATA.');
+  return true;
+}
+async function locSheet(ort, redraw) {
+  await GEO_P; const g = geoOf(ort); const st = locStats(ort);
+  const d = hasPos(g) && S.me ? distKm(S.me, g) : null;
+  const v = await sheet(`<h3>${esc(g.ort)}</h3>
+    <p class="hint" style="margin-top:-4px">${esc([g.adresse || [g.bundesland, g.land].filter(Boolean).join(', '), d != null ? fmtKm(d) + ' entfernt' : ''].filter(Boolean).join(' · '))}</p>
+    ${st.next ? `<div class="okbox" style="margin:0 0 10px">${IC.cal} Nächster Einsatz: ${esc(fmtDate(st.next.datum))}${st.next.bank ? ' · Bank ' + esc(st.next.bank) : ''}</div>` : ''}
+    <div class="btns two"><button class="btn pri" data-close="apple">${IC.apple} Apple Karten</button><button class="btn pri" data-close="google">${IC.gmaps} Google Maps</button></div>
+    ${st.n ? `<button class="btn" data-close="inst" style="width:100%;margin-top:8px">${IC.machine} Installationen hier (${st.n})</button>` : ''}
+    <div class="lbl" style="margin-top:16px">Position</div><p class="hint" style="margin:2px 0 8px">${esc(geoSrcText(g))}</p>
+    <div class="btns two"><button class="btn slim" data-close="gps">${IC.locate} Hier bin ich</button><button class="btn slim" data-close="suche">${IC.search} Adresse suchen</button></div>
+    ${g.lokal ? `<button class="btn danger slim" data-close="del" style="width:100%;margin-top:8px">${IC.trash} Position auf diesem iPhone löschen</button>` : ''}
+    <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Schließen</button></div>`);
+  if (v === 'apple' || v === 'google') return window.open(mapsUrl(g, v), '_blank');
+  if (v === 'inst') { S.iq = g.ort; return go('#/i'); }
+  if (v === 'gps' && await geoSaveGps(ort)) redraw?.(g.ort);
+  if (v === 'suche' && await geoSearch(ort)) redraw?.(g.ort);
+  if (v === 'del' && await confirmSheet('Position löschen?', 'Die auf diesem iPhone gespeicherte Position wird gelöscht.' + ((S.stamm?.locations || []).some(l => geoKey(l.ort) === geoKey(ort) && isFinite(geoNum(l.lat))) ? ' Danach gilt wieder die Position aus ServiceDATA.' : ''), 'Löschen', true)) { await geoPut(ort, null); redraw?.(g.ort); }
+}
+let LFP = null;
+function loadLeaflet() {
+  if (window.__SD_LF) return Promise.resolve(window.__SD_LF);
+  return LFP ||= new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'karte/leaflet.css'; document.head.append(l);
+    const s = document.createElement('script'); s.src = 'karte/leaflet.js';
+    s.onload = () => { const LF = window.L; LF.noConflict?.(); window.__SD_LF = LF; res(LF); };
+    s.onerror = () => { LFP = null; rej(new Error('Karte konnte nicht geladen werden')); };
+    document.head.append(s);
+  });
+}
+let EUP = null;
+const loadEuropa = () => EUP ||= fetch('karte/europa.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(e => { EUP = null; throw e; });
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const NO_TILE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let KMAP = null;
+async function renderKarte(sel) {
+  await GEO_P;
+  KMAP?.remove?.(); KMAP = null;
+  const all = locIndex().map(l => ({ ort: l.ort, g: geoOf(l.ort), st: locStats(l.ort) }));
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="kBack" aria-label="Zurück">${IC.back}</button><h1>Karte</h1><button class="ibtn" id="kMe" aria-label="Mein Standort" style="margin-left:auto">${IC.locate}</button></div></div>
+    <main class="kmain"><div id="kMap" class="kmap"><div class="kmap-load"><span class="spin"></span></div></div>
+    <div class="kleg"><span><i class="kd next"></i>Einsatz geplant</span><span><i class="kd stoer"></i>Störung</span><span><i class="kd"></i>Location</span><span id="kNet"></span></div>
+    <div class="withbtn" style="margin:12px 0 8px"><input class="inp" id="kQ" type="search" placeholder="Location suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
+    <div id="kList"></div>
+    <div class="card" style="margin-top:14px"><h2>Offline nutzen</h2><p class="hint" style="margin:-2px 0 10px">Angesehene Kartenausschnitte bleiben auf dem iPhone. Mit dem Knopf werden die Umgebungen aller Locations mit Position einmal geladen. Ländergrenzen und Locations sind immer offline da.</p>
+      <button class="btn" id="kOff" style="width:100%">${IC.dl} Kartenausschnitte offline speichern</button></div>
+    <p class="hint" style="text-align:center;margin:10px 0 0">Karte © OpenStreetMap-Mitwirkende · Grenzen: Natural Earth</p></main>`;
+  addTabbar('karte');
+  $('#kBack').onclick = () => go('#/');
+  const net = () => { const n = $('#kNet'); if (n) n.textContent = navigator.onLine ? '' : 'Offline'; }; net();
+  const q = $('#kQ'); q.value = S.kq || '';
+  const markers = new Map();
+  const drawList = () => {
+    const w = (S.kq || '').toLowerCase().split(/\s+/).filter(Boolean);
+    let list = all.filter(l => w.every(x => [l.ort, l.g?.adresse, l.g?.bundesland, l.g?.land].join(' ').toLowerCase().includes(x)));
+    if (S.me) list = list.slice().sort((a, b) => (hasPos(a.g) ? distKm(S.me, a.g) : 1e9) - (hasPos(b.g) ? distKm(S.me, b.g) : 1e9));
+    const noPos = all.filter(l => !hasPos(l.g)).length;
+    $('#kList').innerHTML = !all.length ? `<div class="empty">Noch keine Locations. Lade die Daten aus ServiceDATA in den Einstellungen.</div>`
+      : `${noPos ? `<div class="hint" style="margin:0 4px 8px">${noPos} von ${all.length} Locations noch ohne Position. Antippen, dann „Hier bin ich“ oder „Adresse suchen“.</div>` : ''}
+      ${list.map(l => `<button class="item" data-kl="${esc(l.ort)}"><span class="ic kic ${l.st.stoer ? 'stoer' : l.st.next ? 'next' : ''} ${hasPos(l.g) ? '' : 'nopos'}">${IC.pin}</span><span class="tx"><div class="t1">${esc(l.ort)}</div>
+        <div class="t2">${esc([S.me && hasPos(l.g) ? fmtKm(distKm(S.me, l.g)) : '', l.g.adresse || [l.g.bundesland, l.g.land].filter(Boolean).join(', '), l.st.n ? l.st.n + (LANG === 'en' ? ' inst.' : ' Inst.') : '', l.st.next ? (LANG === 'en' ? 'Job ' : 'Einsatz ') + fmtDate(l.st.next.datum) : '', hasPos(l.g) ? '' : (LANG === 'en' ? 'no position' : 'ohne Position')].filter(Boolean).join(' · '))}</div></span><span class="chev">${IC.chev}</span></button>`).join('')}`;
+    $$('[data-kl]').forEach(b => b.onclick = () => { const l = all.find(x => x.ort === b.dataset.kl); if (KMAP && hasPos(l.g)) { KMAP.flyTo([l.g.lat, l.g.lon], Math.max(KMAP.getZoom(), 14), { duration: reducedMotion() ? 0 : .8 }); scrollTo({ top: 0, behavior: 'smooth' }); } locSheet(l.ort, redraw); });
+  };
+  const redraw = o => { S.ksel = o; renderKarte(o); };
+  q.oninput = () => { S.kq = q.value; drawList(); };
+  drawList();
+  $('#kMe').onclick = async () => {
+    toast('Standort wird bestimmt …', false, 15000);
+    try { await myPos(); toast('Locations nach Entfernung sortiert'); drawList(); if (KMAP) { meMark(); KMAP.flyTo([S.me.lat, S.me.lon], Math.max(KMAP.getZoom(), 10)); } } catch (e) { toast(e.message, true, 5000); }
+  };
+  $('#kOff').onclick = () => karteOffline(all);
+  // Karte
+  let LF; try { LF = await loadLeaflet(); } catch (e) { $('#kMap').innerHTML = `<div class="kmap-load hint">${esc(e.message)}</div>`; return; }
+  if (!$('#kMap')) return;
+  const el = $('#kMap'); el.innerHTML = '';
+  const map = KMAP = LF.map(el, { zoomControl: false, minZoom: 3, maxZoom: 18, attributionControl: false, tap: false });
+  map.createPane('land'); map.getPane('land').style.zIndex = 150;
+  loadEuropa().then(geo => { if (KMAP === map) LF.geoJSON(geo, { pane: 'land', interactive: false, style: () => ({ className: 'k-land', weight: 1 }) }).addTo(map); }).catch(() => { });
+  LF.tileLayer(TILE_URL, { maxZoom: 19, crossOrigin: true, errorTileUrl: NO_TILE, keepBuffer: 3 }).addTo(map);
+  const pts = [];
+  for (const l of all) {
+    if (!hasPos(l.g)) continue;
+    const m = LF.marker([l.g.lat, l.g.lon], { icon: LF.divIcon({ className: 'kpin ' + (l.st.stoer ? 'stoer' : l.st.next ? 'next' : ''), html: '<span></span>', iconSize: [24, 24], iconAnchor: [12, 12] }), title: l.ort })
+      .bindTooltip(esc(l.ort), { permanent: true, direction: 'right', offset: [10, 0], className: 'klbl' }).addTo(map);
+    m.on('click', () => locSheet(l.ort, redraw));
+    markers.set(l.ort, m); pts.push([l.g.lat, l.g.lon]);
+  }
+  let meM = null;
+  const meMark = () => { if (!S.me) return; meM?.remove(); meM = LF.marker([S.me.lat, S.me.lon], { icon: LF.divIcon({ className: 'kpin me', html: '<span></span>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, zIndexOffset: 1000 }).addTo(map); };
+  meMark();
+  const lbl = () => el.classList.toggle('lbl', map.getZoom() >= 9); map.on('zoomend', lbl);
+  const s = sel && all.find(l => geoKey(l.ort) === geoKey(sel));
+  if (s && hasPos(s.g)) map.setView([s.g.lat, s.g.lon], 15);
+  else if (pts.length > 1) map.fitBounds(pts, { padding: [36, 36], maxZoom: 13 });
+  else if (pts.length) map.setView(pts[0], 13);
+  else map.setView([49.8, 11], 5);
+  lbl();
+  addEventListener('online', net, { once: true }); addEventListener('offline', net, { once: true });
+  if (s && sel !== S.ksel) setTimeout(() => locSheet(s.ort, redraw), 350);
+  S.ksel = '';
+}
+function tileXY(z, lat, lon) { const n = 2 ** z, r = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; }
+async function karteOffline(all) {
+  if (!navigator.onLine) return toast('Dafür braucht das iPhone einmal Internet', true);
+  const pts = all.filter(l => hasPos(l.g)).map(l => l.g);
+  if (!pts.length) return toast('Noch keine Location mit Position', true);
+  const urls = new Set();
+  const add = (z, x, y) => urls.add(TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+  // Übersicht über alle Locations (kleine Zoomstufen)
+  const la = pts.map(p => p.lat), lo = pts.map(p => p.lon);
+  for (let z = 5; z <= 8; z++) { const [x0, y0] = tileXY(z, Math.max(...la) + .3, Math.min(...lo) - .5), [x1, y1] = tileXY(z, Math.min(...la) - .3, Math.max(...lo) + .5); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) add(z, x, y); }
+  // Umgebung jeder Location
+  for (const p of pts) for (const z of [11, 13, 15, 17]) { const [x, y] = tileXY(z, p.lat, p.lon); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) add(z, x + dx, y + dy); }
+  const list = [...urls].slice(0, 1500); let done = 0, fail = 0;
+  const btn = $('#kOff'); if (btn) btn.disabled = true;
+  const upd = () => { if (btn) btn.innerHTML = `<span class="spin" style="display:inline-block;vertical-align:-2px"></span> ${done} von ${list.length} Ausschnitten …`; };
+  upd();
+  let i = 0;
+  const next = async () => { while (i < list.length) { const u = list[i++]; try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) done++; else fail++; } catch { fail++; } upd(); } };
+  await Promise.all([next(), next(), next()]);
+  if (btn) { btn.disabled = false; btn.innerHTML = `${IC.check} ${done} Ausschnitte offline gespeichert`; }
+  toast(fail ? `${done} gespeichert, ${fail} fehlgeschlagen` : 'Karte für alle Locations offline gespeichert', !!fail);
+}
+
+// Englisch für Diktat und Karte (Mobil 4.6)
+Object.assign(EN, { 'Diktieren': 'Dictate', 'Tipp: Mikrofon-Knopf zum Diktieren': 'Tip: microphone button to dictate', 'Hört zu … zum Beenden aufs Mikrofon tippen': 'Listening … tap the microphone to stop',
+  'Die Spracherkennung braucht Internet. Tippe auf das Mikrofon unten auf der Tastatur – das diktiert auch offline.': 'Speech recognition needs internet. Tap the microphone at the bottom of the keyboard – it also dictates offline.',
+  'Tippe auf das Mikrofon unten auf der Tastatur (neben der Leertaste) und sprich einfach los.': 'Tap the microphone at the bottom of the keyboard (next to the space bar) and just start talking.',
+  'Kein Zugriff aufs Mikrofon. Erlaube es in den iPhone-Einstellungen oder nutze das Mikrofon der Tastatur.': 'No access to the microphone. Allow it in the iPhone settings or use the keyboard microphone.',
+  'Nichts gehört – tippe nochmal aufs Mikrofon.': 'Nothing heard – tap the microphone again.',
+  'Karte': 'Map', 'Mein Standort': 'My location', 'Einsatz geplant': 'Job planned', 'Störung': 'Fault', 'Location': 'Location', 'Offline': 'Offline', 'Location suchen': 'Search location',
+  'Offline nutzen': 'Use offline', 'Angesehene Kartenausschnitte bleiben auf dem iPhone. Mit dem Knopf werden die Umgebungen aller Locations mit Position einmal geladen. Ländergrenzen und Locations sind immer offline da.': 'Map areas you have viewed stay on the iPhone. The button loads the surroundings of all locations with a position once. Country borders and locations are always available offline.',
+  'Kartenausschnitte offline speichern': 'Save map areas for offline use', 'Karte © OpenStreetMap-Mitwirkende · Grenzen: Natural Earth': 'Map © OpenStreetMap contributors · Borders: Natural Earth',
+  'Noch keine Locations. Lade die Daten aus ServiceDATA in den Einstellungen.': 'No locations yet. Load the data from ServiceDATA in Settings.',
+  'Position der Location': 'Location position', 'Zuerst oben die Location eintragen.': 'Enter the location above first.', 'Apple Karten': 'Apple Maps', 'Google Maps': 'Google Maps', 'Hier bin ich': "I'm here", 'Auf der Karte': 'On the map',
+  'Noch keine Position gespeichert. Apple Karten und Google Maps suchen dann nach dem Namen.': 'No position saved yet. Apple Maps and Google Maps will then search by name.',
+  'Position aus ServiceDATA': 'Position from ServiceDATA', 'Position per Adresssuche auf diesem iPhone gespeichert': 'Position saved on this iPhone via address search', 'Position auf diesem iPhone gespeichert': 'Position saved on this iPhone',
+  'Zuerst die Location eintragen': 'Enter the location first', 'Position ersetzen?': 'Replace position?', 'Ersetzen': 'Replace', 'Bist du gerade dort?': 'Are you there right now?', 'Position speichern': 'Save position',
+  'Standort wird bestimmt …': 'Determining location …', 'Die Adresssuche braucht Internet': 'Address search needs internet', 'Adresse suchen': 'Search address', 'Suche über OpenStreetMap. Am besten mit Straße und Ort.': 'Search via OpenStreetMap. Best with street and town.',
+  'Suche …': 'Searching …', 'Nichts gefunden. Anders schreiben, z. B. Straße und Ort.': 'Nothing found. Try different wording, e.g. street and town.', 'Position gespeichert. Sie geht mit der nächsten Erfassung an ServiceDATA.': 'Position saved. It goes to ServiceDATA with the next entry.',
+  'Position': 'Position', 'Position auf diesem iPhone löschen': 'Delete position on this iPhone', 'Position löschen?': 'Delete position?', 'Löschen': 'Delete', 'Schließen': 'Close', 'Abbrechen': 'Cancel',
+  'Die auf diesem iPhone gespeicherte Position wird gelöscht.': 'The position saved on this iPhone will be deleted.', 'Die auf diesem iPhone gespeicherte Position wird gelöscht. Danach gilt wieder die Position aus ServiceDATA.': 'The position saved on this iPhone will be deleted. The position from ServiceDATA then applies again.',
+  'Locations nach Entfernung sortiert': 'Locations sorted by distance', 'Dafür braucht das iPhone einmal Internet': 'The iPhone needs internet once for this', 'Noch keine Location mit Position': 'No location with a position yet',
+  'Karte für alle Locations offline gespeichert': 'Map saved offline for all locations', 'Karte konnte nicht geladen werden': 'Map could not be loaded', 'ohne Position': 'no position',
+  'Standort ist auf diesem Gerät nicht verfügbar': 'Location is not available on this device', 'Standort konnte nicht bestimmt werden': 'Location could not be determined',
+  'Kein Zugriff auf den Standort. Erlaube ihn in den iPhone-Einstellungen › Datenschutz › Ortungsdienste.': 'No access to location. Allow it in iPhone Settings › Privacy › Location Services.' });
+EN_RX.unshift([/^(\d+) von (\d+) Locations noch ohne Position\. Antippen, dann „Hier bin ich“ oder „Adresse suchen“\.$/, '$1 of $2 locations have no position yet. Tap one, then “I\'m here” or “Search address”.'],
+  [/^Installationen hier \((\d+)\)$/, 'Installations here ($1)'], [/^Nächster Einsatz: (.*)$/, 'Next job: $1'], [/^(\d+) von (\d+) Ausschnitten …$/, '$1 of $2 map areas …'], [/^(\d+) Ausschnitte offline gespeichert$/, '$1 map areas saved offline'],
+  [/^(\d+) gespeichert, (\d+) fehlgeschlagen$/, '$1 saved, $2 failed'], [/^Position auf diesem iPhone gespeichert \(± (\d+) m\)$/, 'Position saved on this iPhone (± $1 m)'],
+  [/^Position gespeichert \(± (\d+) m\)\. Sie geht mit der nächsten Erfassung an ServiceDATA\.$/, 'Position saved (± $1 m). It goes to ServiceDATA with the next entry.'], [/^Gespeichert, aber ungenau \(± (\d+) m\)\. Am besten draußen nochmal versuchen\.$/, 'Saved, but inaccurate (± $1 m). Best try again outside.'],
+  [/^(.+) entfernt$/, '$1 away'], [/^(\d+) Inst\.$/, '$1 inst.'], [/^Einsatz (.+)$/, 'Job $1'], [/^Suche fehlgeschlagen: (.*)$/, 'Search failed: $1']);
 
 /* ---------------- Start ---------------- */
 (async function init() {
