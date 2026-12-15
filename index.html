@@ -363,6 +363,9 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .theme-seg button svg{width:22px;height:22px}
 .lang-seg{grid-template-columns:1fr 1fr}
 .lang-seg button{min-height:48px}
+.sch{font-size:15px;font-weight:700;margin:20px 0 8px}
+.sc-ol{padding-left:20px;margin:0;font-size:14.5px;line-height:1.55}
+.sc-ol li{margin-bottom:4px}
 .theme-seg button.on{background:var(--yellow);color:var(--ink)}
 /* Geführte Erfassung (Setup-Assistent) */
 .prog{height:4px;border-radius:2px;background:var(--top-soft);margin:8px 2px 0;overflow:hidden}
@@ -568,17 +571,17 @@ body.tabpage .top h1{padding-left:6px}
 'use strict';
 /* =========================================================================
    ServiceDATA Mobil  –  Datenerfassung vor Ort (offline)
-   Version 2.1 (Austauschordner + Kurzbefehl; Stufe 2 optional über Microsoft 365)
+   Version 4.4 (Austausch über OneDrive oder Nextcloud per Kurzbefehl; Stufe 2 optional über Microsoft 365)
    - Daten bleiben im Gerät (IndexedDB), auch ohne Netz.
    - "An ServiceDATA senden" erzeugt eine ZIP-Datei (erfassung.json + fotos/),
-     die über das Teilen-Menü in den gemeinsamen OneDrive-Ordner
-     ServiceDATA/mobil/eingang gespeichert wird. ServiceDATA am PC liest sie ein.
+     die über das Teilen-Menü (Kurzbefehl „An ServiceDATA“) in den Austauschordner
+     (OneDrive oder Nextcloud, Unterordner eingang) gelangt. ServiceDATA am PC liest sie ein.
    - Stammdaten (Produkte, Locations, Ansprechpartner, geplante Einsätze) kommen
      als Datei "ServiceDATA-Mobil-Daten.json" vom PC.
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.3';
+const VERSION = '4.4';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -819,15 +822,16 @@ function swList() {
   const cur = S.cur ? S.cur.daten.geraete.map(g => g.software) : [];
   return uniq([...cur.reverse(), ...own, ...(S.stamm?.software || [])]).slice(0, 12);
 }
+async function useStamm(j, quiet) {
+  if (j?.format !== STAMM_FORMAT) throw new Error('Das ist keine ServiceDATA-Mobil-Datei.');
+  await kvSet('stamm', j); S.stamm = j; if (!quiet) setTimeout(() => sunFun('hop'), 300);
+  if (!quiet) toast(`Daten geladen: ${j.installationen?.length || 0} Installationen, ${j.produkte?.length || 0} Produkte, ${j.einsaetze?.length || 0} Einsätze`);
+}
+// Achtung: pickFiles muss ohne vorheriges await laufen, sonst blockiert iOS die Dateiauswahl
 async function importStamm() {
   const [f] = await pickFiles('.json,application/json,text/plain', false, false); if (!f) return false;
-  try {
-    const j = JSON.parse(await f.text());
-    if (j.format !== STAMM_FORMAT) throw new Error('Das ist keine ServiceDATA-Mobil-Datei.');
-    await kvSet('stamm', j); S.stamm = j; setTimeout(() => sunFun('hop'), 300);
-    toast(`Daten geladen: ${j.installationen?.length || 0} Installationen, ${j.produkte?.length || 0} Produkte, ${j.einsaetze?.length || 0} Einsätze`);
-    return true;
-  } catch (e) { toast('Datei konnte nicht gelesen werden: ' + e.message, true, 4000); return false; }
+  try { await useStamm(JSON.parse(await f.text())); return true; }
+  catch (e) { toast('Datei konnte nicht gelesen werden: ' + e.message, true, 4000); return false; }
 }
 
 /* ---------------- Design (wie am PC) ---------------- */
@@ -991,10 +995,10 @@ async function renderHome() {
     <div class="foot">ServiceDATA Mobil ${VERSION}${S.stamm && S.stamm.quelle !== 'cloud' ? ` · Daten vom ${esc(fmtDT(S.stamm.erstelltAm))}` : ''}</div>
   </main>`;
   wireCloudChip(); addTabbar('home'); wirePull();
-  $('#fileChip') && ($('#fileChip').onclick = async () => { if (await importStamm()) renderHome(); });
+  $('#fileChip') && ($('#fileChip').onclick = async () => { if (await refreshStamm()) renderHome(); });
   $('#hNew').onclick = newInstallFlow;
   $('#hLogin') && ($('#hLogin').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
-  $('#hStamm') && ($('#hStamm').onclick = async () => { if (await importStamm()) renderHome(); });
+  $('#hStamm') && ($('#hStamm').onclick = async () => { if (await refreshStamm()) renderHome(); });
   $$('[data-jump]').forEach(b => b.onclick = () => { const t = $('#' + b.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast('Nichts vorhanden'); });
   $$('[data-erf]').forEach(b => b.onclick = () => go(`#/e/${b.dataset.erf}/ort`));
   $$('[data-plan]').forEach(b => b.onclick = () => startPlanned(b.dataset.plan));
@@ -1140,7 +1144,7 @@ async function renderErf(step) {
       ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}. Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
       <button class="btn pri big" id="xSend">${IC.send} ${st === 'entwurf' ? 'An ServiceDATA senden' : st === 'wartet' ? 'Jetzt senden' : 'Erneut senden'}</button>
       ${cloudOn() ? `<p class="hint" style="margin-top:10px">Wird direkt in den gemeinsamen Ordner gesendet. Ohne Netz merkt sich die App die Erfassung und sendet sie automatisch nach.</p><button class="btn slim" id="xShare" style="width:100%;margin-top:6px">${IC.share} Stattdessen als Datei teilen</button>`
-      : `<p class="hint" style="margin-top:10px">Im Teilen-Menü den Kurzbefehl <b>„An ServiceDATA“</b> wählen, oder <b>„In Dateien sichern“</b> › <b>OneDrive</b> › <b>ServiceDATA-Austausch › eingang</b>. Ohne Netz einfach später senden, die Daten bleiben im iPhone. <a href="#/einstellungen" style="white-space:nowrap">Kurzbefehl einrichten</a></p>`}
+      : sendHintHTML()}
       <button class="btn danger slim" id="xDel" style="width:100%;margin-top:20px">${IC.trash} Erfassung löschen</button>`;
   }
   const si = STEPS.findIndex(s => s[0] === step), inf = STEP_INFO[step];
@@ -2298,7 +2302,7 @@ async function send(e, asFile = false) {
   }
   // Fallback: Download
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-  const ok = await sheet(`<h3>Datei gespeichert?</h3><p class="hint" style="font-size:15px">Die Datei <b>${esc(file.name)}</b> wurde zum Herunterladen angeboten. Speichere sie in den OneDrive-Ordner <b>ServiceDATA › mobil › eingang</b>.</p><div class="btns"><button class="btn pri" data-close="ok">Ja, gespeichert</button><button class="btn" data-close="">Noch nicht</button></div>`);
+  const ok = await sheet(`<h3>Datei gespeichert?</h3><p class="hint" style="font-size:15px">Die Datei <b>${esc(file.name)}</b> wurde zum Herunterladen angeboten. Speichere sie im Austauschordner (${xMode() === 'nextcloud' ? 'Nextcloud' : 'OneDrive'}) im Unterordner <b>eingang</b>.</p><div class="btns"><button class="btn pri" data-close="ok">Ja, gespeichert</button><button class="btn" data-close="">Noch nicht</button></div>`);
   if (ok === 'ok') { await mark(); toast('Als gesendet markiert'); }
   await renderErf('abschluss'); if (ok === 'ok') celebrate(e);
 }
@@ -2577,8 +2581,8 @@ async function renderSettings() {
     <div class="card" ${cloudOn() ? 'style="display:none"' : ''}><h2>Daten aus ServiceDATA</h2>
       ${S.stamm ? `<dl class="sum" style="margin-bottom:12px"><dt>Stand</dt><dd>${esc(fmtDT(S.stamm.erstelltAm))}${S.stamm.von ? ' · ' + esc(S.stamm.von) : ''}</dd><dt>Produkte</dt><dd>${S.stamm.produkte?.length || 0}</dd><dt>Locations</dt><dd>${S.stamm.locations?.length || 0}</dd><dt>Einsätze</dt><dd>${S.stamm.einsaetze?.length || 0}</dd><dt>Installationen</dt><dd>${S.stamm.installationen?.length || 0}</dd></dl>` : `<p class="hint">Noch nicht geladen.</p>`}
       <button class="btn" id="sStamm">${IC.dl} ${S.stamm ? 'Neu laden' : 'Laden'}</button>
-      <p class="hint" style="margin-top:10px">ServiceDATA am PC hält die Datei <b>ServiceDATA-Mobil-Daten.json</b> im OneDrive-Ordner <b>ServiceDATA-Austausch</b> automatisch aktuell. Hier einfach diese Datei auswählen. Das iPhone merkt sich den Ordner, danach reicht oben auf der Startseite ein Tipp auf „aktualisieren“.</p></div>
-    ${!cloudOn() ? `<div class="card"><h2>Senden mit zwei Tipps</h2>${SC_STEPS}</div>` : ''}
+      ${xMode() === 'onedrive' ? `<p class="hint" style="margin-top:10px">ServiceDATA am PC hält die Datei <b>ServiceDATA-Mobil-Daten.json</b> im OneDrive-Ordner <b>ServiceDATA-Austausch</b> automatisch aktuell. Hier einfach diese Datei auswählen. Das iPhone merkt sich den Ordner, danach reicht oben auf der Startseite ein Tipp auf „aktualisieren“.</p>` : `<p class="hint" style="margin-top:10px">${esc(ncGetHint())}</p>`}</div>
+    ${!cloudOn() ? xchgHTML() : ''}
     <div class="card"><h2>Sprache</h2><div class="theme-seg lang-seg" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([k, l]) => `<button data-lang-set="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2>Design</h2>${themeSegHTML()}<p class="hint" style="margin-top:8px">Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.</p></div>
     <div class="card"><h2>LiveView (Texterkennung)</h2><p class="hint" style="margin-top:-4px" id="sOcrSt">${ocrOk ? '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.' : 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.'}</p>
@@ -2589,7 +2593,8 @@ async function renderSettings() {
   </main>`;
   $('#sBack').onclick = () => go('#/'); addTabbar('einstellungen');
   $('#sName').onchange = async ev => { const v = ev.target.value.trim(); if (!v) return; S.user = v; await kvSet('user', v); toast('Name gespeichert'); };
-  $('#sStamm').onclick = async () => { if (await importStamm()) renderSettings(); };
+  $('#sStamm').onclick = async () => { if (await refreshStamm()) renderSettings(); };
+  wireXchg();
   $('#sOcr') && ($('#sOcr').onclick = async () => {
     const b = $('#sOcr'); b.disabled = true; busy(1);
     try { await ocrFetchAll(p => { b.textContent = `Lädt … ${Math.round(p * 100)} %`; }); await kvSet('ocrReady', OCR_VER); toast('Texterkennung ist jetzt offline bereit'); renderSettings(); }
@@ -2618,6 +2623,152 @@ const SC_STEPS = `<ol class="hint" style="padding-left:20px;margin:0;font-size:1
   <li>Unten auf <b>ⓘ</b> (Details) tippen › <b>„Im Share-Sheet anzeigen“</b> einschalten. Bei „Eingabe“ nur <b>Dateien</b> lassen.</li>
   <li>Fertig. Ab jetzt: <b>An ServiceDATA senden</b> › im Teilen-Menü <b>An ServiceDATA</b>. Zwei Tipps, ohne Ordner suchen.</li></ol>
   <p class="hint" style="margin-top:8px">Lässt sich OneDrive in Schritt 4 nicht auswählen, einfach weiter „In Dateien sichern“ nehmen. Das iPhone merkt sich den zuletzt benutzten Ordner.</p>`;
+/* ---------------- Datenaustausch: OneDrive oder Nextcloud (Mobil 4.4) ----------------
+   Die App selbst darf wegen CORS nicht direkt mit der Nextcloud sprechen. Darum:
+   - Senden: Kurzbefehl „An ServiceDATA“ lädt die ZIP per WebDAV (PUT) nach <Ordner>/eingang/.
+   - Daten holen: entweder Nextcloud-App (Dateiauswahl) oder Kurzbefehl „ServiceDATA holen“
+     (GET, speichert ServiceDATA-Mobil-Daten.json auf dem iPhone, danach Datei übernehmen).
+   - Optional: öffentlicher Freigabelink der Daten-Datei, falls der Server CORS erlaubt (Test-Knopf).
+   Einstellungen in localStorage servicedata.nc = {on,url,user,dir,get:'app'|'kurzbefehl',link,direct}.
+   Das App-Passwort wird nie gespeichert, nur zum Erzeugen des Headers benutzt. */
+const NC_SC_UP = 'An ServiceDATA', NC_SC_GET = 'ServiceDATA holen', NC_FILE = 'ServiceDATA-Mobil-Daten.json';
+const ncCfg = () => { try { return JSON.parse(localStorage.getItem('servicedata.nc') || '{}') || {}; } catch { return {}; } };
+const ncSet = o => { try { localStorage.setItem('servicedata.nc', JSON.stringify({ ...ncCfg(), ...o })); } catch { } };
+const xMode = () => ncCfg().on ? 'nextcloud' : 'onedrive';
+function ncBase(u) {
+  let b = String(u || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\/(index\.php|apps|login|s|remote\.php|public\.php)(\/.*)?$/, '');
+  if (b && !/^https?:\/\//i.test(b)) b = 'https://' + b; return b;
+}
+const ncDir = c => String(c.dir || 'ServiceDATA-Austausch').trim().replace(/^\/+|\/+$/g, '') || 'ServiceDATA-Austausch';
+const ncDav = c => `${ncBase(c.url)}/remote.php/dav/files/${encodeURIComponent(c.user || '')}/${ncDir(c).split('/').map(encodeURIComponent).join('/')}/`;
+const ncAuth = (user, pw) => 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode(user + ':' + pw)));
+function ncGetHint() {
+  return ncCfg().direct ? 'Die Daten werden direkt über den Freigabelink aus der Nextcloud geladen, auch automatisch beim Öffnen der App.'
+    : ncCfg().get === 'kurzbefehl' ? 'Ein Tipp auf „Aktualisieren“ startet den Kurzbefehl „ServiceDATA holen“. Danach zurück in die App wechseln und die Datei übernehmen.'
+    : 'Ein Tipp auf „Aktualisieren“ öffnet die Dateiauswahl. Dort in der Nextcloud im Austauschordner die Datei ServiceDATA-Mobil-Daten.json antippen. Das iPhone merkt sich den Ordner.';
+}
+function sendHintHTML() {
+  if (xMode() === 'nextcloud') return `<p class="hint" style="margin-top:10px">Im Teilen-Menü den Kurzbefehl <b>„An ServiceDATA“</b> wählen. Er lädt die Erfassung direkt in die Nextcloud. Ohne Netz einfach später senden, die Daten bleiben im iPhone. <a href="#/einstellungen" style="white-space:nowrap">Kurzbefehl einrichten</a></p>`;
+  return `<p class="hint" style="margin-top:10px">Im Teilen-Menü den Kurzbefehl <b>„An ServiceDATA“</b> wählen, oder <b>„In Dateien sichern“</b> › <b>OneDrive</b> › <b>ServiceDATA-Austausch › eingang</b>. Ohne Netz einfach später senden, die Daten bleiben im iPhone. <a href="#/einstellungen" style="white-space:nowrap">Kurzbefehl einrichten</a></p>`;
+}
+// Öffentlicher Freigabelink → mögliche Download-Adressen
+function ncLinkUrls(link) {
+  const m = String(link || '').trim().match(/^(https?:\/\/[^?#]*?)\/(?:index\.php\/)?s\/([A-Za-z0-9]+)/i); if (!m) return [];
+  return [`${m[1]}/s/${m[2]}/download`, `${m[1]}/public.php/dav/files/${m[2]}/`, `${m[1]}/index.php/s/${m[2]}/download`];
+}
+async function ncFetchStamm(link = ncCfg().link) {
+  const urls = ncLinkUrls(link); if (!urls.length) throw new Error('Das ist kein Nextcloud-Freigabelink (…/s/…).');
+  let last = null;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store', credentials: 'omit' });
+      if (!r.ok) { last = new Error('Server antwortet mit ' + r.status); continue; }
+      const j = JSON.parse(await r.text()); if (j?.format !== STAMM_FORMAT) { last = new Error('Der Link zeigt nicht auf ServiceDATA-Mobil-Daten.json.'); continue; }
+      return j;
+    } catch (e) { last = e instanceof TypeError ? new Error('Die Nextcloud erlaubt keinen direkten Zugriff aus der App (CORS).') : e; }
+  }
+  throw last || new Error('Laden fehlgeschlagen');
+}
+// „Aktualisieren“ je nach Austauschweg. Kein await vor importStamm (Dateiauswahl braucht die Nutzeraktion).
+function refreshStamm() {
+  const c = ncCfg();
+  if (c.on && c.direct && c.link) return (async () => {
+    busy(1);
+    try { await useStamm(await ncFetchStamm(c.link)); return true; }
+    catch (e) { toast('Laden über den Freigabelink fehlgeschlagen: ' + e.message, true, 5000); return false; }
+    finally { busy(-1); }
+  })();
+  if (c.on && c.get === 'kurzbefehl') {
+    try { localStorage.setItem('servicedata.ncPending', String(Date.now())); } catch { }
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(NC_SC_GET);
+    return Promise.resolve(false);
+  }
+  return importStamm();
+}
+// Zurück vom Kurzbefehl „ServiceDATA holen“: Datei übernehmen (Button = Nutzeraktion für die Dateiauswahl)
+function ncReturnCheck() {
+  let t = 0; try { t = +localStorage.getItem('servicedata.ncPending') || 0; } catch { }
+  if (!t || Date.now() - t > 15 * 60000 || $('.sheet-bg')) return;
+  try { localStorage.removeItem('servicedata.ncPending'); } catch { }
+  sheet(`<h3>Daten übernehmen</h3><p class="hint" style="font-size:15px">Der Kurzbefehl hat die Datei <b>ServiceDATA-Mobil-Daten.json</b> geholt. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA).</p><div class="btns"><button class="btn pri" id="ncTake">${IC.dl} Datei übernehmen</button><button class="btn" data-close="">Später</button></div>`,
+    (el, close) => { $('#ncTake', el).onclick = () => { close(null); importStamm().then(ok => { if (ok) route(); }); }; });
+}
+let ncAutoAt = 0;
+async function ncAuto() {
+  const c = ncCfg(); if (!c.on || !c.direct || !c.link || !navigator.onLine || !S.user || S.cur) return;
+  if (Date.now() - ncAutoAt < 5 * 60000) return; ncAutoAt = Date.now();
+  try { const j = await ncFetchStamm(c.link); if (j.erstelltAm !== S.stamm?.erstelltAm) { await useStamm(j, true); if (!location.hash.slice(2) || location.hash === '#/') renderHome(); } } catch (e) { console.warn('Nextcloud', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; ncReturnCheck(); ncAuto(); });
+addEventListener('pageshow', () => setTimeout(() => { ncReturnCheck(); ncAuto(); }, 600));
+
+let NC_OUT = ''; // erzeugte Werte nur im Arbeitsspeicher (enthalten das App-Passwort), überleben das Neuzeichnen der Einstellungen
+const copyBox = (id, label, v) => `<div class="lbl" style="margin-top:12px">${label}</div><div class="withbtn"><input class="inp" id="${id}" value="${esc(v)}" readonly data-notr style="font-family:ui-monospace,Menlo,monospace;font-size:13px"><button class="scanbtn" data-copy="${id}" aria-label="Kopieren">${IC.copy}</button></div>`;
+function xchgHTML() {
+  const m = xMode(), c = ncCfg();
+  const seg = `<div class="theme-seg lang-seg" style="margin-bottom:14px"><button data-xm="onedrive" class="${m === 'onedrive' ? 'on' : ''}">OneDrive</button><button data-xm="nextcloud" class="${m === 'nextcloud' ? 'on' : ''}">Nextcloud</button></div>`;
+  if (m === 'onedrive') return `<div class="card"><h2>Datenaustausch mit dem PC</h2>${seg}<h3 class="sch">Senden mit zwei Tipps</h3>${SC_STEPS}</div>`;
+  return `<div class="card"><h2>Datenaustausch mit dem PC</h2>${seg}
+    <p class="hint" style="margin-top:0">Am PC: Nextcloud-Desktop-Client installieren, darin einen Ordner <b>ServiceDATA-Austausch</b> anlegen und mit den Kollegen teilen. In ServiceDATA unter <b>iPhone-Erfassung</b> diesen Ordner als Austauschordner wählen.</p>
+    <h3 class="sch">1 · Deine Nextcloud</h3>
+    <div class="f"><label for="ncUrl">Nextcloud-Adresse</label><input class="inp" id="ncUrl" type="url" value="${esc(c.url || '')}" placeholder="https://cloud.firma.de" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="ncUser">Benutzername</label><input class="inp" id="ncUser" value="${esc(c.user || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="ncDirI">Austauschordner in deiner Nextcloud</label><input class="inp" id="ncDirI" value="${esc(ncDir(c))}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="f"><label for="ncPw">App-Passwort</label><input class="inp" id="ncPw" type="password" autocomplete="off" placeholder="Nextcloud › Einstellungen › Sicherheit"></div>
+    <p class="hint" style="margin-top:-4px">App-Passwort anlegen: Nextcloud im Browser › Profilbild › <b>Persönliche Einstellungen</b> › <b>Sicherheit</b> › Name „iPhone ServiceDATA“ › <b>Neues App-Passwort erstellen</b>. Es wird hier nicht gespeichert.</p>
+    <button class="btn pri" id="ncGen">Werte für die Kurzbefehle erzeugen</button><div id="ncOut">${NC_OUT}</div>
+    <h3 class="sch">2 · Senden: Kurzbefehl „An ServiceDATA“</h3>
+    <ol class="hint sc-ol">
+      <li>App <b>Kurzbefehle</b> › oben rechts <b>+</b> › Name <b>An ServiceDATA</b>.</li>
+      <li>Unten auf <b>ⓘ</b> › <b>„Im Share-Sheet anzeigen“</b> einschalten. Bei „Eingabe“ nur <b>Dateien</b> lassen.</li>
+      <li>Aktion <b>„Details von Dateien abrufen“</b> hinzufügen, darin <b>Name</b> auswählen.</li>
+      <li>Aktion <b>„Inhalte von URL abrufen“</b> hinzufügen. Als URL Wert <b>A</b> einfügen, direkt dahinter die Variable <b>Name</b> und dann <b>.zip</b> anhängen.</li>
+      <li>In der Aktion auf <b>›</b> tippen: Methode <b>PUT</b>, Header <b>Authorization</b> mit Wert <b>B</b>, Anfragetext <b>Datei</b> › <b>Kurzbefehleingabe</b>.</li>
+      <li>Aktion <b>„Mitteilung anzeigen“</b> mit dem Text <b>An ServiceDATA gesendet</b>. Fertig.</li></ol>
+    <h3 class="sch">3 · Daten holen</h3>
+    <div class="theme-seg lang-seg" style="margin-bottom:10px"><button data-ncget="app" class="${c.get !== 'kurzbefehl' ? 'on' : ''}">Nextcloud-App</button><button data-ncget="kurzbefehl" class="${c.get === 'kurzbefehl' ? 'on' : ''}">Kurzbefehl</button></div>
+    ${c.get !== 'kurzbefehl' ? `<p class="hint">Die App <b>Nextcloud</b> aus dem App Store installieren und anmelden. Dann bei „Aktualisieren“ in der Dateiauswahl <b>Durchsuchen</b> › <b>Nextcloud</b> › Austauschordner › <b>ServiceDATA-Mobil-Daten.json</b> antippen. Das iPhone merkt sich den Ordner.</p>`
+      : `<ol class="hint sc-ol">
+      <li>Neuer Kurzbefehl mit dem Namen <b>ServiceDATA holen</b> (genau so schreiben).</li>
+      <li>Aktion <b>„Inhalte von URL abrufen“</b>: URL Wert <b>C</b>, Methode <b>GET</b>, Header <b>Authorization</b> mit Wert <b>B</b>.</li>
+      <li>Aktion <b>„Namen festlegen“</b>: <b>ServiceDATA-Mobil-Daten.json</b>.</li>
+      <li>Aktion <b>„Datei sichern“</b>: „Fragen, wo gesichert werden soll“ ausschalten, Ordner <b>Auf meinem iPhone › ServiceDATA</b> wählen (Ordner dort neu anlegen), <b>„Überschreiben“</b> einschalten.</li>
+      <li>Ab jetzt: in der App auf <b>Aktualisieren</b> tippen, der Kurzbefehl läuft, dann zurück in die App wechseln und <b>Datei übernehmen</b> tippen.</li></ol>`}
+    <details style="margin-top:12px"><summary class="hint">Direkt laden über Freigabelink (ausprobieren)</summary>
+      <p class="hint" style="margin-top:8px">In der Nextcloud nur die Datei <b>ServiceDATA-Mobil-Daten.json</b> teilen (Link teilen, nur lesen) und den Link hier einfügen. Klappt der Test, lädt die App die Daten ganz automatisch. Der Link enthält Kundendaten: nicht weitergeben.</p>
+      <div class="f"><input class="inp" id="ncLink" type="url" value="${esc(c.link || '')}" placeholder="https://cloud.firma.de/s/…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="btns two"><button class="btn" id="ncLinkTest">Testen</button>${c.link ? `<button class="btn" id="ncLinkDel">Entfernen</button>` : ''}</div>
+      <div id="ncLinkRes" style="margin-top:10px">${c.direct ? `<div class="okbox">✓ Direktes Laden ist eingeschaltet.</div>` : ''}</div></details>
+  </div>`;
+}
+function wireXchg() {
+  $$('[data-xm]').forEach(b => b.onclick = () => { ncSet({ on: b.dataset.xm === 'nextcloud' }); renderSettings(); });
+  $$('[data-ncget]').forEach(b => b.onclick = () => { ncSet({ get: b.dataset.ncget }); renderSettings(); });
+  const keep = () => ncSet({ url: $('#ncUrl').value.trim(), user: $('#ncUser').value.trim(), dir: $('#ncDirI').value.trim() });
+  ['#ncUrl', '#ncUser', '#ncDirI'].forEach(k => $(k) && ($(k).onchange = keep));
+  $('#ncGen') && ($('#ncGen').onclick = () => {
+    keep(); const c = ncCfg(), pw = $('#ncPw').value;
+    if (!ncBase(c.url) || !c.user || !pw) { $('#ncOut').innerHTML = '<div class="warn" style="margin-top:10px">Bitte Adresse, Benutzername und App-Passwort eintragen.</div>'; return; }
+    const dav = ncDav(c);
+    $('#ncOut').innerHTML = copyBox('ncA', 'A · Adresse zum Senden (Anfang)', dav + 'eingang/') + copyBox('ncB', 'B · Header „Authorization“', ncAuth(c.user, pw)) + copyBox('ncC', 'C · Adresse der Daten-Datei', dav + NC_FILE)
+      + `<p class="hint" style="margin-top:8px">Wert B enthält dein App-Passwort: nur in deine eigenen Kurzbefehle einfügen. In der Nextcloud kannst du es jederzeit widerrufen.</p>`;
+    NC_OUT = $('#ncOut').innerHTML; $('#ncPw').value = ''; wireCopy();
+  });
+  function wireCopy() {
+    $$('#ncOut [data-copy]').forEach(b => b.onclick = async () => { const i = $('#' + b.dataset.copy); try { await navigator.clipboard.writeText(i.value); toast('Kopiert'); } catch { i.select(); document.execCommand('copy'); toast('Kopiert'); } });
+  }
+  wireCopy();
+  $('#ncLinkTest') && ($('#ncLinkTest').onclick = async () => {
+    const link = $('#ncLink').value.trim(), b = $('#ncLinkTest'), out = (cls, t) => { $('#ncLinkRes').innerHTML = `<div class="${cls}">${esc(t)}</div>`; };
+    if (!link) return out('warn', 'Bitte den Freigabelink einfügen.');
+    b.disabled = true; b.innerHTML = '<span class="spin"></span> Teste …';
+    try { const j = await ncFetchStamm(link); ncSet({ link, direct: true }); await useStamm(j); out('okbox', '✓ Klappt. Die App lädt die Daten ab jetzt direkt aus der Nextcloud.'); }
+    catch (e) { ncSet({ link, direct: false }); out('warn', e.message + ' Dann bitte die Nextcloud-App oder den Kurzbefehl benutzen.'); }
+    b.disabled = false; b.textContent = 'Testen';
+  });
+  $('#ncLinkDel') && ($('#ncLinkDel').onclick = () => { ncSet({ link: '', direct: false }); renderSettings(); });
+}
+
 function cloudSettingsHTML() {
   const ok = cloudCfgOk();
   return `<div class="card"><h2>Microsoft 365</h2>
@@ -2676,6 +2827,36 @@ Object.assign(EN, {
   'Unten auf': 'At the bottom tap', '(Details) tippen ›': '(Details) ›', '„Im Share-Sheet anzeigen“': '“Show in Share Sheet”', 'einschalten. Bei „Eingabe“ nur': 'on. Under “Input” keep only', 'Dateien': 'Files', 'lassen.': '.',
   'Fertig. Ab jetzt:': 'Done. From now on:', 'An ServiceDATA senden': 'Send to ServiceDATA', '› im Teilen-Menü': '› in the share menu', '. Zwei Tipps, ohne Ordner suchen.': '. Two taps, no folder searching.',
   'Lässt sich OneDrive in Schritt 4 nicht auswählen, einfach weiter „In Dateien sichern“ nehmen. Das iPhone merkt sich den zuletzt benutzten Ordner.': 'If OneDrive can’t be selected in step 4, just keep using “Save to Files”. The iPhone remembers the last folder used.',
+  // Datenaustausch / Nextcloud (4.4)
+  'Datenaustausch mit dem PC': 'Data exchange with the PC', 'OneDrive': 'OneDrive', 'Nextcloud': 'Nextcloud',
+  'Am PC: Nextcloud-Desktop-Client installieren, darin einen Ordner': 'On the PC: install the Nextcloud desktop client, create a folder', 'ServiceDATA-Austausch': 'ServiceDATA-Austausch',
+  'anlegen und mit den Kollegen teilen. In ServiceDATA unter': 'in it and share it with your colleagues. In ServiceDATA under', 'iPhone-Erfassung': 'iPhone capture', 'diesen Ordner als Austauschordner wählen.': 'choose this folder as the exchange folder.',
+  '1 · Deine Nextcloud': '1 · Your Nextcloud', 'Nextcloud-Adresse': 'Nextcloud address', 'Benutzername': 'User name', 'Austauschordner in deiner Nextcloud': 'Exchange folder in your Nextcloud', 'App-Passwort': 'App password',
+  'Nextcloud › Einstellungen › Sicherheit': 'Nextcloud › Settings › Security',
+  'App-Passwort anlegen: Nextcloud im Browser › Profilbild ›': 'Create an app password: Nextcloud in the browser › profile picture ›', 'Persönliche Einstellungen': 'Personal settings', 'Sicherheit': 'Security',
+  '› Name „iPhone ServiceDATA“ ›': '› name “iPhone ServiceDATA” ›', 'Neues App-Passwort erstellen': 'Create new app password', '. Es wird hier nicht gespeichert.': '. It is not stored here.',
+  'Werte für die Kurzbefehle erzeugen': 'Create values for the shortcuts', 'Bitte Adresse, Benutzername und App-Passwort eintragen.': 'Please enter address, user name and app password.',
+  'A · Adresse zum Senden (Anfang)': 'A · Upload address (start)', 'B · Header „Authorization“': 'B · Header “Authorization”', 'C · Adresse der Daten-Datei': 'C · Address of the data file', 'Kopieren': 'Copy', 'Kopiert': 'Copied',
+  'Wert B enthält dein App-Passwort: nur in deine eigenen Kurzbefehle einfügen. In der Nextcloud kannst du es jederzeit widerrufen.': 'Value B contains your app password: only paste it into your own shortcuts. You can revoke it in Nextcloud at any time.',
+  '2 · Senden: Kurzbefehl „An ServiceDATA“': '2 · Sending: shortcut “An ServiceDATA”', '3 · Daten holen': '3 · Getting data', 'Nextcloud-App': 'Nextcloud app', 'Kurzbefehl': 'Shortcut',
+  '› oben rechts': '› top right', '› Name': '› name',   '„Details von Dateien abrufen“': '“Get Details of Files”',   '„Inhalte von URL abrufen“': '“Get Contents of URL”', 'hinzufügen. Als URL Wert': 'Paste value', 'einfügen, direkt dahinter die Variable': 'as the URL, directly followed by the variable', 'und dann': 'and then type',   'In der Aktion auf': 'In the action tap', 'tippen: Methode': ': method', ', Header': ', header', 'mit Wert': 'with value', ', Anfragetext': ', request body', 'Datei': 'File', 'Kurzbefehleingabe': 'Shortcut Input',
+  '„Mitteilung anzeigen“': '“Show Notification”', 'mit dem Text': 'with the text', '. Fertig.': '. Done.', 'An ServiceDATA gesendet': 'Sent to ServiceDATA',
+  'Die App': 'Install the app', 'aus dem App Store installieren und anmelden. Dann bei „Aktualisieren“ in der Dateiauswahl': 'from the App Store and sign in. Then on “Refresh”, in the file picker tap', 'Durchsuchen': 'Browse',
+  '› Austauschordner ›': '› exchange folder ›', 'antippen. Das iPhone merkt sich den Ordner.': '. The iPhone remembers the folder.',
+  'Neuer Kurzbefehl mit dem Namen': 'New shortcut named', 'ServiceDATA holen': 'ServiceDATA holen', '(genau so schreiben).': '(spell it exactly like this).',
+  ': URL Wert': ': URL value', ', Methode': ', method', '„Namen festlegen“': '“Set Name”',   ': „Fragen, wo gesichert werden soll“ ausschalten, Ordner': ': turn off “Ask Where to Save”, choose folder', 'Auf meinem iPhone › ServiceDATA': 'On My iPhone › ServiceDATA',
+  'wählen (Ordner dort neu anlegen),': '(create the folder there), turn on',   'Ab jetzt: in der App auf': 'From now on: tap', 'Aktualisieren': 'Refresh', 'tippen, der Kurzbefehl läuft, dann zurück in die App wechseln und': 'in the app, the shortcut runs, then switch back to the app and tap', 'Datei übernehmen': 'Use file',
+  'Direkt laden über Freigabelink (ausprobieren)': 'Load directly via share link (try it)', 'In der Nextcloud nur die Datei': 'In Nextcloud share only the file',
+  'teilen (Link teilen, nur lesen) und den Link hier einfügen. Klappt der Test, lädt die App die Daten ganz automatisch. Der Link enthält Kundendaten: nicht weitergeben.': '(share link, read only) and paste the link here. If the test works, the app loads the data fully automatically. The link contains customer data: do not pass it on.',
+  'Testen': 'Test', 'Teste …': 'Testing …', '✓ Direktes Laden ist eingeschaltet.': '✓ Direct loading is on.', 'Bitte den Freigabelink einfügen.': 'Please paste the share link.',
+  '✓ Klappt. Die App lädt die Daten ab jetzt direkt aus der Nextcloud.': '✓ Works. From now on the app loads the data directly from Nextcloud.',
+  'Daten übernehmen': 'Use data', 'Der Kurzbefehl hat die Datei': 'The shortcut fetched the file', 'geholt. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA).': '. Now tap and pick the file (On My iPhone › ServiceDATA).',   'Im Teilen-Menü den Kurzbefehl': 'In the share menu choose the shortcut', '„An ServiceDATA“': '“An ServiceDATA”', 'wählen. Er lädt die Erfassung direkt in die Nextcloud. Ohne Netz einfach später senden, die Daten bleiben im iPhone.': '. It uploads the entry directly to Nextcloud. Without network just send later, the data stays on the iPhone.',
+  'Die Daten werden direkt über den Freigabelink aus der Nextcloud geladen, auch automatisch beim Öffnen der App.': 'The data is loaded directly from Nextcloud via the share link, also automatically when the app opens.',
+  'Ein Tipp auf „Aktualisieren“ startet den Kurzbefehl „ServiceDATA holen“. Danach zurück in die App wechseln und die Datei übernehmen.': 'Tapping “Refresh” starts the shortcut “ServiceDATA holen”. Then switch back to the app and use the file.',
+  'Ein Tipp auf „Aktualisieren“ öffnet die Dateiauswahl. Dort in der Nextcloud im Austauschordner die Datei ServiceDATA-Mobil-Daten.json antippen. Das iPhone merkt sich den Ordner.': 'Tapping “Refresh” opens the file picker. Tap the file ServiceDATA-Mobil-Daten.json in the exchange folder in Nextcloud. The iPhone remembers the folder.',
+  'Speichere sie im Austauschordner (': 'Save it in the exchange folder (', ') im Unterordner': ') in the subfolder', 'eingang': 'eingang',
+  'Aktion': 'Add action', 'hinzufügen, darin': 'and in it choose', 'auswählen.': '.', 'anhängen.': '.',
+
   'Sprache': 'Language', 'Design': 'Theme', 'Firma': 'Company', 'Dunkel': 'Dark', 'Hell': 'Light', 'Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.': 'As in ServiceDATA on the PC. Applies to this iPhone only.',
   'LiveView (Texterkennung)': 'LiveView (text recognition)', 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.': 'Downloaded once (about 25 MB), then LiveView also works without internet. Best on Wi-Fi.',
   '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.': '✓ Ready offline. Nameplates are read directly on the iPhone, without internet.',
