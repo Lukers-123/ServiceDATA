@@ -1,5 +1,5 @@
 /* ServiceDATA Mobil – Service Worker (Offline-Betrieb). Bei jeder neuen Version VERSION ändern. */
-const VERSION = '4.6';
+const VERSION = '4.7';
 const CACHE = 'sdm-' + VERSION;
 const OCR_CACHE = 'sdocr-paddle1';
 const TILE_CACHE = 'sdkarte-tiles'; // Kartenkacheln (OpenStreetMap), überleben Versions-Updates
