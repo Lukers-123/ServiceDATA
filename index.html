@@ -467,6 +467,37 @@ nav.tabbar{grid-template-columns:repeat(5,1fr)}
 .loc-card h2 svg{width:18px;height:18px;vertical-align:-3px}
 .btn svg{flex-shrink:0}
 
+/* ---- Nächster Einsatz, Aufgaben (Mobil 4.7) ---- */
+.hsec-h .hsub{color:var(--muted);font-size:13px;font-weight:600;margin-left:auto}
+.hsec-more{margin-left:auto;border:0;background:none;color:var(--acc);font-weight:700;font-size:15px;padding:4px 2px}
+.card.nx-card{padding:12px}
+.nx-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:2px 2px 10px;color:inherit}
+.nx-head .tx{flex:1;min-width:0}.nx-head .t1{font-weight:750;font-size:18px}.nx-head .t2{color:var(--muted);font-size:14px;margin-top:2px}
+.nx-head .chev svg{width:18px;height:18px;color:var(--muted)}
+.nx-map{height:150px;border-radius:14px;overflow:hidden;background:var(--card2);position:relative;z-index:0}
+.nx-nomap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px}
+.nx-nomap svg{width:20px;height:20px}
+.nx-flug{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px}
+.nx-flug svg{width:20px;height:20px;color:var(--acc)}
+.kpin.flug span{width:24px;height:24px;background:#022652;display:grid;place-items:center;color:#fff;border-width:2px}
+.kpin.flug span svg{width:14px;height:14px}
+.card.td-card{padding:4px 6px}
+.td-row{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.td-row:first-child{border-top:0}
+.td-chk{width:30px;height:30px;flex-shrink:0;margin:8px 4px;border-radius:50%;border:2px solid var(--bd);background:none;display:grid;place-items:center;color:transparent}
+.td-chk svg{width:16px;height:16px}
+.td-row.done .td-chk{background:var(--green);border-color:var(--green);color:#fff}
+.td-row.done .t1{text-decoration:line-through;color:var(--muted)}
+.td-tx{flex:1;min-width:0;border:0;background:none;text-align:left;padding:10px 4px;color:inherit}
+.td-tx .t1{font-weight:650;font-size:16px}.td-tx .t2{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-row.over .t2{color:var(--red);font-weight:600}
+.td-prio{color:var(--red);font-weight:900;margin-right:5px}
+.td-loc{color:var(--orange);font-size:11px;padding:0 8px}
+.td-more{width:100%;border:0;border-top:1px solid var(--line);background:none;color:var(--acc);font-weight:700;padding:10px}
+.td-send{display:flex;align-items:center;gap:10px;background:var(--acc-soft);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:600}
+.td-send>svg{width:20px;height:20px;flex-shrink:0;color:var(--acc)}
+.td-send span{flex:1}
+.td-send.sent{opacity:.8}
 /* ===================== Neues Erscheinungsbild (Mobil 4.0) =====================
    Ruhiger, moderner Stil wie aktuelle iOS-Apps: weniger Rahmen, weiche Flächen, große Überschriften,
    Tab-Leiste unten für die Hauptbereiche. Farben weiter nur über die Variablen der drei Designs. */
@@ -616,7 +647,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.6';
+const VERSION = '4.7';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -737,9 +768,9 @@ function devNums(geraete, ids) {
 const pickKat = () => sheet(`<h3>Welche Installation?</h3><p class="hint" style="margin-top:-4px">Wähle die Kategorie. Du kannst sie später im Schritt Ort noch ändern.</p>
   <div class="ktiles">${KATS.map(k => `<button class="ktile" ${k.soon ? 'disabled' : `data-close="${k.id}"`}>${k.soon ? '<span class="soon">Coming soon</span>' : ''}${k.ic}<b>${esc(k.label)}</b><small>${esc(k.desc)}</small></button>`).join('')}</div>
   <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Abbrechen</button></div>`);
-const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '', plan: { objekte: [] } });
+const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', abflugort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '', plan: { objekte: [] } });
 const newErf = (daten, basis) => ({ id: uid(), erstelltAm: new Date().toISOString(), geaendertAm: new Date().toISOString(), von: S.user, basisId: basis?.id || '', basisRev: basis?.rev || 0, basis: basis ? basisSnap(basis) : null, daten, fotos: [], gesendetAm: '', gesendetStand: '' });
-const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen', 'plan'];
+const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'abflugort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen', 'plan'];
 const pickDaten = b => { const x = {}; for (const k of DATEN_KEYS) if (b[k] !== undefined) x[k] = clone(b[k]); x.geraete = (x.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '', modell: g.modell || '', baujahr: g.baujahr || '', maschinenId: g.maschinenId || '' })); x.kontakte = (x.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })); return x; };
 const basisSnap = b => pickDaten(b);
 const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' + e.daten.bank : ''}` : 'Neue Installation';
@@ -902,6 +933,7 @@ async function route() {
   }
   await flushSave(); S.cur = null;
   if (v === 'einstellungen') return renderSettings();
+  if (v === 'aufgaben') return renderTasks();
   if (v === 'karte') return renderKarte(id ? decodeURIComponent(id) : '');
   if (v === 'i') return id ? renderInstall(decodeURIComponent(id), sub ? decodeURIComponent(sub) : '') : renderInstalls();
   return renderHome();
@@ -1135,6 +1167,7 @@ async function renderErf(step) {
       <div class="f"><label for="fBank">Bank-Nr.</label><input class="inp" id="fBank" data-k="bank" autocomplete="off" enterkeyhint="next"></div></div>
       <div class="row2"><div class="f"><label for="fDatum">Datum *</label><input class="inp" type="date" id="fDatum" data-k="datum"></div>
       <div class="f"><label for="fOrder">Order-Nr.</label><input class="inp" id="fOrder" data-k="orderNr" autocomplete="off" inputmode="text" enterkeyhint="done"></div></div>
+      <div class="f"><label for="fAbfl">Abflugort / Flughafen</label><input class="inp" id="fAbfl" data-k="abflugort" list="abflList" autocomplete="off" placeholder="z. B. Flughafen München (MUC)" enterkeyhint="next"><datalist id="abflList">${(S.stamm?.abflugorte || []).map(a => `<option value="${esc(a.name)}">`).join('')}</datalist></div>
       ${katOf(d) === 'magie' ? '' : `<div class="f"><label for="fJur">Jurisdiction</label><input class="inp" id="fJur" data-k="jurisdiction" autocomplete="off" placeholder="${katOf(d) === 'gamingarts' ? 'wird auch aus dem Version-Info-Bildschirm übernommen' : 'wird auch aus dem Servicemenü-QR übernommen'}" enterkeyhint="next"></div>`}
       <div class="row2"><div class="f"><label for="fLand">Land</label><select class="inp" id="fLand" data-k="land"><option value=""></option>${Object.keys(LAENDER).map(l => `<option>${esc(l)}</option>`).join('')}${d.land && !LAENDER[d.land] ? `<option>${esc(d.land)}</option>` : ''}</select></div>
       <div class="f"><label for="fBl">Bundesland</label><select class="inp" id="fBl" data-k="bundesland">${blOpts(d.land, d.bundesland)}</select></div></div>
@@ -1688,7 +1721,7 @@ async function renderInstall(id, hl) {
   const open = (await erfAll()).find(e => e.basisId === x.id && erfState(e) !== 'gesendet');
   $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="dBack" aria-label="Zurück">${IC.back}</button><h1>${esc(x.ort || 'Installation')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h1></div></div><main>
     <div class="card"><div style="margin-bottom:10px">${ST_TAGS(x)}</div>
-      <dl class="sum">${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
+      <dl class="sum">${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Abflug', x.abflugort)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
     ${x.ort ? locCardHTML(x.ort) : ''}
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
@@ -3469,6 +3502,218 @@ async function karteOffline(all) {
   if (btn) { btn.disabled = false; btn.innerHTML = `${IC.check} ${done} Ausschnitte offline gespeichert`; }
   toast(fail ? `${done} gespeichert, ${fail} fehlgeschlagen` : 'Karte für alle Locations offline gespeichert', !!fail);
 }
+
+/* ---------------- Nächster Einsatz mit Karte, Abflugort (Mobil 4.7) ----------------
+   Startseite: Karte „Nächster Einsatz“ mit kleiner Karte und Navigation. Ist ein Abflugort / Flughafen
+   eingetragen, führt die Navigation zuerst zum Flughafen (Positionen aus stamm.abflugorte, sonst Textsuche). */
+Object.assign(IC, {
+  plane: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5 3 11l1.5-1.5 8 .5 4-4.5a2 2 0 0 1 3 3L15 13l.5 8L14 22.5l-2.5-7.5-3 3v2.5L7 22l-1-3-3-1 1.5-1.5H7l3-3z"/></svg>',
+  task: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>'
+});
+function flugGeo(name) {
+  const n = String(name || '').trim(); if (!n) return null;
+  const a = (S.stamm?.abflugorte || []).find(x => geoKey(x.name) === geoKey(n));
+  const lc = (S.geo || {})[geoKey(n)];
+  if (lc && isFinite(geoNum(lc.lat))) return { ort: n, adresse: lc.adresse || '', lat: +lc.lat, lon: +lc.lon, quelle: lc.quelle, flug: true };
+  return { ort: n, adresse: a?.adresse || '', lat: a && isFinite(geoNum(a.lat)) ? +a.lat : null, lon: a && isFinite(geoNum(a.lon)) ? +a.lon : null, quelle: a && isFinite(geoNum(a.lat)) ? 'pc' : '', flug: true };
+}
+// Navigationsziel eines Einsatzes: Abflugort hat Vorrang
+const navTarget = x => (x?.abflugort && flugGeo(x.abflugort)) || geoOf(x?.ort) || null;
+function nextEinsatz() {
+  const me = techKey(S.user), td = today();
+  const isMe = x => (Array.isArray(x.techniker) ? x.techniker : [x.techniker]).some(t => techKey(t) === me);
+  return (S.stamm?.einsaetze || []).filter(x => isMe(x) && x.status !== 'installiert' && x.datum && endOf(x) >= td)
+    .sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.ort || '').localeCompare(b.ort || ''))[0] || null;
+}
+function nextCardHTML(x) {
+  const t = navTarget(x), loc = geoOf(x.ort), flug = !!x.abflugort;
+  const dLbl = x.datum === today() ? 'Heute' : x.datum === addDaysM(today(), 1) ? 'Morgen' : fmtDate(x.datum);
+  return `<section class="hsec nextc"><div class="hsec-h"><h2>Nächster Einsatz</h2><span class="hsub">${esc(dLbl)}</span></div>
+    <div class="card nx-card"><button class="nx-head" data-nxopen="${esc(x.id)}"><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div>
+      <div class="t2">${esc([x.floor && 'Floor ' + x.floor, loc?.adresse || [loc?.bundesland, loc?.land].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div></span><span class="chev">${IC.chev}</span></button>
+      <div class="nx-map" id="nxMap" data-geo="karte" data-ort="${esc(x.ort)}">${hasPos(t) || hasPos(loc) ? '' : `<div class="nx-nomap">${IC.map}<span>Noch keine Kartenmarkierung</span></div>`}</div>
+      ${flug ? `<div class="nx-flug">${IC.plane}<span>Abflug: <b>${esc(x.abflugort)}</b></span></div>` : ''}
+      <div class="btns two" style="margin-top:10px"><button class="btn pri slim" data-nav="apple" data-nx="${esc(x.id)}">${IC.apple} ${flug ? 'Zum Flughafen' : 'Apple Karten'}</button><button class="btn pri slim" data-nav="google" data-nx="${esc(x.id)}">${IC.gmaps} ${flug ? 'Zum Flughafen' : 'Google Maps'}</button></div>
+      ${flug ? `<div class="btns two" style="margin-top:8px"><button class="btn slim" data-nav="apple" data-nx="${esc(x.id)}" data-nxloc>${IC.apple} Zur Location</button><button class="btn slim" data-nav="google" data-nx="${esc(x.id)}" data-nxloc>${IC.gmaps} Zur Location</button></div>` : ''}
+    </div></section>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nav][data-nx]'); if (!b) return;
+  const x = (S.stamm?.einsaetze || []).find(y => y.id === b.dataset.nx) || (S.stamm?.installationen || []).find(y => y.id === b.dataset.nx); if (!x) return;
+  const g = b.hasAttribute('data-nxloc') ? geoOf(x.ort) : navTarget(x); if (g) window.open(mapsUrl(g, b.dataset.nav), '_blank');
+});
+async function drawNextMap(x) {
+  const el = $('#nxMap'); if (!el) return;
+  const t = navTarget(x), loc = geoOf(x.ort); const pts = [loc, x.abflugort ? t : null].filter(hasPos);
+  if (!pts.length) return;
+  let LF; try { LF = await loadLeaflet(); } catch { return; }
+  if (!el.isConnected) return;
+  const map = LF.map(el, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false });
+  map.createPane('land'); map.getPane('land').style.zIndex = 150;
+  loadEuropa().then(geo => LF.geoJSON(geo, { pane: 'land', interactive: false, style: () => ({ className: 'k-land', weight: 1 }) }).addTo(map)).catch(() => { });
+  LF.tileLayer(TILE_URL, { maxZoom: 19, crossOrigin: true, errorTileUrl: NO_TILE }).addTo(map);
+  if (hasPos(loc)) LF.marker([loc.lat, loc.lon], { interactive: false, icon: LF.divIcon({ className: 'kpin next', html: '<span></span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+  if (x.abflugort && hasPos(t)) LF.marker([t.lat, t.lon], { interactive: false, icon: LF.divIcon({ className: 'kpin flug', html: `<span>${IC.plane}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
+  if (pts.length > 1) map.fitBounds(pts.map(p => [p.lat, p.lon]), { padding: [26, 26], maxZoom: 14 }); else map.setView([pts[0].lat, pts[0].lon], 14);
+}
+
+/* ---------------- Aufgaben (Mobil 4.7) ----------------
+   Kommen vom PC mit der Daten-Datei (stamm.aufgaben). Änderungen auf dem iPhone werden als Liste in kv 'tdOps'
+   gemerkt [{op:'neu'|'erledigt'|'offen'|'bearbeitet', id, am, von, daten}] und gehen als eigene Datei
+   (SD-Aufgaben_….zip mit aufgaben.json) oder mit der nächsten Erfassung (aufgabenOps) an den PC. Eine Änderung
+   fällt weg, sobald die Daten vom PC die Aufgabe mit gleichem oder neuerem Stand enthalten. */
+const TD_PRIO = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' };
+const TD_RANK = { hoch: 0, mittel: 1, niedrig: 2 };
+let TD_OPS = [];
+const TD_P = kvGet('tdOps').then(v => { TD_OPS = Array.isArray(v) ? v : []; }).catch(() => { });
+async function tdOpsPrune() {
+  await TD_P; const st = new Map((S.stamm?.aufgaben || []).map(t => [t.id, t]));
+  const keep = TD_OPS.filter(o => { const t = st.get(o.id); return !t || (t.geaendertAm || '') < o.am; });
+  if (keep.length !== TD_OPS.length) { TD_OPS = keep; await kvSet('tdOps', TD_OPS); }
+}
+async function tdOp(op, id, daten) { await TD_P; TD_OPS.push({ op, id, am: new Date().toISOString(), von: S.user, ...(daten ? { daten } : {}) }); await kvSet('tdOps', TD_OPS); }
+function tdAll() {
+  const m = new Map((S.stamm?.aufgaben || []).map(t => [t.id, { ...t, zugewiesen: [...(t.zugewiesen || [])] }]));
+  for (const o of TD_OPS) {
+    let t = m.get(o.id);
+    if (o.op === 'neu') { if (!t) m.set(o.id, t = { id: o.id, titel: '', notiz: '', prio: 'mittel', faellig: '', zugewiesen: [], installation: '', erledigt: false, erstelltVon: o.von, erstelltAm: o.am, ...o.daten, lokal: true }); continue; }
+    if (!t || (t.geaendertAm || '') >= o.am) continue;
+    if (o.op === 'erledigt') { t.erledigt = true; t.erledigtAm = o.am; t.erledigtVon = o.von; }
+    else if (o.op === 'offen') { t.erledigt = false; t.erledigtAm = ''; }
+    else if (o.op === 'bearbeitet') Object.assign(t, o.daten || {});
+    t.lokal = true;
+  }
+  return [...m.values()];
+}
+const tdMine = t => { const me = techKey(S.user); return (t.zugewiesen || []).some(n => techKey(n) === me) || (!(t.zugewiesen || []).length && techKey(t.erstelltVon) === me); };
+const tdOver = t => !t.erledigt && t.faellig && t.faellig < today();
+const tdSort = (a, b) => (tdOver(a) ? 0 : 1) - (tdOver(b) ? 0 : 1) || (TD_RANK[a.prio] ?? 1) - (TD_RANK[b.prio] ?? 1) || (a.faellig || '9999').localeCompare(b.faellig || '9999') || (a.erstelltAm || '').localeCompare(b.erstelltAm || '');
+function tdRowHTML(t) {
+  const meta = [t.faellig ? (tdOver(t) ? 'Überfällig · ' : 'Fällig ') + fmtDate(t.faellig) : '', t.installationTitel || '', (t.zugewiesen || []).length && !tdMine(t) ? (t.zugewiesen || []).join(', ') : ''].filter(Boolean).join(' · ');
+  return `<div class="td-row ${t.erledigt ? 'done' : ''} ${tdOver(t) ? 'over' : ''}"><button class="td-chk" data-tdchk="${esc(t.id)}" aria-label="${t.erledigt ? 'Wieder öffnen' : 'Erledigt'}">${IC.check}</button>
+    <button class="td-tx" data-td="${esc(t.id)}"><div class="t1">${t.prio === 'hoch' ? '<span class="td-prio">!</span>' : ''}${esc(t.titel || 'Aufgabe')}</div>${meta || t.notiz ? `<div class="t2">${esc(meta || t.notiz.split('\n')[0])}</div>` : ''}</button>${t.lokal ? '<span class="td-loc" title="Noch nicht an ServiceDATA gesendet">●</span>' : ''}</div>`;
+}
+async function tdToggle(id, el) {
+  const t = tdAll().find(x => x.id === id); if (!t) return;
+  await tdOp(t.erledigt ? 'offen' : 'erledigt', id);
+  if (!t.erledigt && el) { const r = el.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 50, .6); }
+  toast(t.erledigt ? 'Wieder offen' : 'Erledigt ✓ – geht beim nächsten Senden an ServiceDATA');
+}
+async function tdEdit(id) {
+  const t = id ? tdAll().find(x => x.id === id) : null;
+  const techs = uniq([S.user, ...(S.stamm?.techniker || [])]);
+  let zug = t ? [...(t.zugewiesen || [])] : [S.user];
+  const v = await sheet(`<h3>${t ? 'Aufgabe' : 'Neue Aufgabe'}</h3>
+    <div class="f"><label for="tdT">Was ist zu tun?</label><input class="inp" id="tdT" autocomplete="off" enterkeyhint="next"></div>
+    <div class="f"><label for="tdN">Notiz</label><textarea class="inp" id="tdN" rows="3"></textarea></div>
+    <div class="row2"><div class="f"><label>Priorität</label><div class="seg" id="tdP">${Object.entries(TD_PRIO).map(([k, l]) => `<button data-p="${k}" class="${(t?.prio || 'mittel') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="f"><label for="tdF">Fällig</label><input class="inp" type="date" id="tdF"></div></div>
+    <div class="lbl">Zuständig</div><div class="chips" id="tdZ"></div>
+    ${t?.installationTitel ? `<p class="hint" style="margin:10px 2px 0">${IC.pin} ${esc(t.installationTitel)}</p>` : ''}
+    ${t ? `<p class="hint" style="margin:6px 2px 0">Erstellt von ${esc(t.erstelltVon || '–')}${t.erstelltAm ? ' · ' + esc(fmtDT(t.erstelltAm)) : ''}</p>` : ''}
+    <div class="btns" style="margin-top:14px"><button class="btn pri" data-close="ok">${t ? 'Speichern' : 'Anlegen'}</button>${t ? `<button class="btn" data-close="tog">${t.erledigt ? 'Wieder öffnen' : 'Erledigt'}</button>` : ''}<button class="btn" data-close="">Abbrechen</button></div>`, el => {
+    $('#tdT', el).value = t?.titel || ''; $('#tdN', el).value = t?.notiz || ''; $('#tdF', el).value = t?.faellig || '';
+    $$('#tdP [data-p]', el).forEach(b => b.onclick = () => $$('#tdP [data-p]', el).forEach(x => x.classList.toggle('on', x === b)));
+    const drawZ = () => { $('#tdZ', el).innerHTML = uniq([...techs, ...zug]).map(n => `<button class="chip ${zug.some(z => techKey(z) === techKey(n)) ? 'on' : ''}" data-z="${esc(n)}">${esc(n)}</button>`).join(''); $$('[data-z]', el).forEach(b => b.onclick = () => { const n = b.dataset.z; zug = zug.some(z => techKey(z) === techKey(n)) ? zug.filter(z => techKey(z) !== techKey(n)) : [...zug, n]; drawZ(); }); };
+    drawZ(); dictAttachIn(el);
+    S.tdSheet = () => ({ titel: $('#tdT', el).value.trim(), notiz: $('#tdN', el).value.trim(), prio: $('#tdP .on', el)?.dataset.p || 'mittel', faellig: $('#tdF', el).value, zugewiesen: zug });
+  });
+  const d = S.tdSheet?.(); S.tdSheet = null;
+  if (v === 'tog' && t) return tdToggle(t.id);
+  if (v !== 'ok' || !d) return false;
+  if (!d.titel) { toast('Bitte eintragen, was zu tun ist', true); return false; }
+  if (!t) { await tdOp('neu', 'td-' + uid(), { ...d, erledigt: false }); toast('Aufgabe angelegt – geht beim nächsten Senden an ServiceDATA'); return true; }
+  const ch = {}; for (const k of ['titel', 'notiz', 'prio', 'faellig']) if ((t[k] || '') !== d[k]) ch[k] = d[k];
+  if (JSON.stringify(t.zugewiesen || []) !== JSON.stringify(d.zugewiesen)) ch.zugewiesen = d.zugewiesen;
+  if (!Object.keys(ch).length) return false;
+  await tdOp('bearbeitet', t.id, ch); toast('Gespeichert – geht beim nächsten Senden an ServiceDATA'); return true;
+}
+function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; el.after(b); el.parentElement.classList.add('has-mic'); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
+async function tdBuildFile() {
+  await TD_P;
+  const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS };
+  const zip = await makeZip([{ name: 'aufgaben.json', data: new TextEncoder().encode(JSON.stringify(out, null, 2)) }]);
+  const d = new Date(); return new File([zip], `SD-Aufgaben_${today()}_${pad(d.getHours())}${pad(d.getMinutes())}_${slug(S.user) || 'iphone'}.zip`, { type: 'application/zip' });
+}
+async function tdSend() {
+  await TD_P; if (!TD_OPS.length) return toast('Keine offenen Änderungen');
+  const file = await tdBuildFile();
+  const mark = async () => { const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); };
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: file.name }); await mark(); toast('Aufgaben gesendet ✓'); ncAfterSend(); return true; }
+    catch (err) { if (err.name === 'AbortError') { toast('Senden abgebrochen'); return false; } console.warn(err); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  await mark(); toast('Datei gespeichert – im Austauschordner unter „eingang“ ablegen', false, 5000); return true;
+}
+const tdPending = () => TD_OPS.filter(o => !o.gesendetAm).length;
+function tdSendBarHTML() {
+  const n = tdPending(), m = TD_OPS.length;
+  if (!m) return '';
+  return `<div class="td-send ${n ? '' : 'sent'}">${IC.send}<span>${n ? `${n} Änderung${n > 1 ? 'en' : ''} noch nicht an ServiceDATA gesendet` : `Gesendet · wartet auf Übernahme am PC`}</span><button class="btn ${n ? 'pri' : ''} slim" data-tdsend>${n ? 'Senden' : 'Nochmal'}</button></div>`;
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-tdchk]'); if (c) { e.stopPropagation(); await tdToggle(c.dataset.tdchk, c); return route(); }
+  const r = e.target.closest('[data-td]'); if (r) { if (await tdEdit(r.dataset.td) !== false) route(); return; }
+  const n = e.target.closest('[data-tdnew]'); if (n) { if (await tdEdit()) route(); return; }
+  const s = e.target.closest('[data-tdsend]'); if (s) { if (await tdSend()) route(); return; }
+});
+async function renderTasks() {
+  await TD_P; await tdOpsPrune();
+  S.tdF ??= 'meine';
+  const all = tdAll(); const list = (S.tdF === 'alle' ? all : all.filter(tdMine));
+  const open = list.filter(t => !t.erledigt).sort(tdSort), done = list.filter(t => t.erledigt).sort((a, b) => (b.erledigtAm || '').localeCompare(a.erledigtAm || ''));
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="tBack" aria-label="Zurück">${IC.back}</button><h1>Aufgaben</h1><button class="ibtn" data-tdnew aria-label="Neue Aufgabe" style="margin-left:auto">${IC.plus}</button></div>
+    <div class="seg" id="tdSeg" style="margin:4px 0 8px"><button data-f="meine" class="${S.tdF === 'meine' ? 'on' : ''}">Meine (${all.filter(t => tdMine(t) && !t.erledigt).length})</button><button data-f="alle" class="${S.tdF === 'alle' ? 'on' : ''}">Alle (${all.filter(t => !t.erledigt).length})</button></div></div>
+    <main>${tdSendBarHTML()}
+      ${!S.stamm?.aufgaben && !all.length ? `<div class="empty">Noch keine Aufgaben geladen. Aufgaben kommen mit den Daten vom PC (Aktualisieren auf der Startseite).</div>` : ''}
+      ${open.length ? `<div class="card td-card">${open.map(tdRowHTML).join('')}</div>` : (all.length ? `<div class="empty">Keine offenen Aufgaben 🎉</div>` : '')}
+      <button class="btn big" data-tdnew style="margin-top:12px">${IC.plus} Neue Aufgabe</button>
+      ${done.length ? `<div class="sec-t">Erledigt</div><div class="card td-card">${done.slice(0, 30).map(tdRowHTML).join('')}</div>` : ''}
+    </main>`;
+  $('#tBack').onclick = () => go('#/');
+  $$('#tdSeg [data-f]').forEach(b => b.onclick = () => { S.tdF = b.dataset.f; renderTasks(); });
+  addTabbar('home');
+}
+// Startseite ergänzen: nächster Einsatz mit Karte (oben) und „Meine Aufgaben“
+{
+  const renderHome0 = renderHome;
+  renderHome = async function () {
+    await renderHome0(); await GEO_P; await TD_P; await tdOpsPrune();
+    const main = $('#app > main'); if (!main || location.hash.replace(/^#\/?/, '') !== '') return;
+    const nx = S.stamm ? nextEinsatz() : null;
+    const after = $('.hgreet', main);
+    if (nx && after) { after.insertAdjacentHTML('afterend', nextCardHTML(nx)); drawNextMap(nx); }
+    const mine = tdAll().filter(t => !t.erledigt && tdMine(t)).sort(tdSort);
+    if (S.stamm?.aufgaben || TD_OPS.length) {
+      const html = `<section class="hsec" id="hTasks"><div class="hsec-h"><h2>Meine Aufgaben</h2><span class="cnt">${mine.length}</span><button class="hsec-more" data-go="#/aufgaben">Alle</button></div>
+        ${tdSendBarHTML()}${mine.length ? `<div class="card td-card">${mine.slice(0, 5).map(tdRowHTML).join('')}${mine.length > 5 ? `<button class="td-more" data-go="#/aufgaben">+ ${mine.length - 5} weitere</button>` : ''}</div>` : `<div class="empty" style="padding:14px">Keine offenen Aufgaben für dich.</div>`}</section>`;
+      const nc = $('#hNew', main); if (nc) nc.insertAdjacentHTML('afterend', html); else main.insertAdjacentHTML('beforeend', html);
+    }
+    $$('[data-nxopen]', main).forEach(b => b.onclick = () => startPlanned(b.dataset.nxopen));
+    $$('[data-go]', main).forEach(b => b.onclick = () => go(b.dataset.go));
+  };
+}
+// Offene Aufgaben-Änderungen reisen auch mit jeder Erfassung mit
+{
+  const be0 = buildExport;
+  buildExport = async function (e) {
+    await TD_P; if (!TD_OPS.length) return be0(e);
+    const mk0 = makeZip; let used = false;
+    makeZip = async files => { const f = files.find(x => x.name === 'erfassung.json'); if (f && !used) { used = true; const j = JSON.parse(new TextDecoder().decode(f.data)); j.aufgabenOps = TD_OPS.map(({ gesendetAm, ...o }) => o); f.data = new TextEncoder().encode(JSON.stringify(j, null, 2)); } return mk0(files); };
+    try { const r = await be0(e); const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); return r; } finally { makeZip = mk0; }
+  };
+}
+Object.assign(EN, { 'Nächster Einsatz': 'Next job', 'Morgen': 'Tomorrow', 'Noch keine Kartenmarkierung': 'No map marker yet', 'Zur Location': 'To the location', 'Zum Flughafen': 'To the airport', 'Die oberen Knöpfe navigieren zum Flughafen.': 'The buttons above navigate to the airport.',
+  'Abflugort / Flughafen': 'Departure / airport', 'z. B. Flughafen München (MUC)': 'e.g. Munich Airport (MUC)', 'Abflug': 'Departure',
+  'Aufgaben': 'Tasks', 'Meine Aufgaben': 'My tasks', 'Alle': 'All', 'Aufgabe': 'Task', 'Neue Aufgabe': 'New task', 'Was ist zu tun?': 'What needs doing?', 'Notiz': 'Note', 'Priorität': 'Priority', 'Hoch': 'High', 'Mittel': 'Medium', 'Niedrig': 'Low', 'Fällig': 'Due', 'Zuständig': 'Assigned to',
+  'Speichern': 'Save', 'Anlegen': 'Create', 'Erledigt': 'Done', 'Wieder öffnen': 'Reopen', 'Wieder offen': 'Reopened', 'Erledigt ✓ – geht beim nächsten Senden an ServiceDATA': 'Done ✓ – goes to ServiceDATA with the next send',
+  'Bitte eintragen, was zu tun ist': 'Please enter what needs doing', 'Aufgabe angelegt – geht beim nächsten Senden an ServiceDATA': 'Task created – goes to ServiceDATA with the next send', 'Gespeichert – geht beim nächsten Senden an ServiceDATA': 'Saved – goes to ServiceDATA with the next send',
+  'Keine offenen Änderungen': 'No pending changes', 'Aufgaben gesendet ✓': 'Tasks sent ✓', 'Senden abgebrochen': 'Sending cancelled', 'Datei gespeichert – im Austauschordner unter „eingang“ ablegen': 'File saved – put it into the exchange folder under “eingang”',
+  'Gesendet · wartet auf Übernahme am PC': 'Sent · waiting to be taken over on the PC', 'Senden': 'Send', 'Nochmal': 'Again', 'Noch nicht an ServiceDATA gesendet': 'Not yet sent to ServiceDATA',
+  'Noch keine Aufgaben geladen. Aufgaben kommen mit den Daten vom PC (Aktualisieren auf der Startseite).': 'No tasks loaded yet. Tasks come with the data from the PC (Refresh on the home screen).', 'Keine offenen Aufgaben 🎉': 'No open tasks 🎉', 'Keine offenen Aufgaben für dich.': 'No open tasks for you.' });
+EN_RX.unshift([/^(\d+) Änderung(en)? noch nicht an ServiceDATA gesendet$/, (m, n) => `${n} change${n === '1' ? '' : 's'} not yet sent to ServiceDATA`], [/^Meine \((\d+)\)$/, 'Mine ($1)'], [/^Alle \((\d+)\)$/, 'All ($1)'],
+  [/^Überfällig · (.+)$/, 'Overdue · $1'], [/^Fällig (.+)$/, 'Due $1'], [/^Erstellt von (.+)$/, 'Created by $1'], [/^Abflug: (.+)$/, 'Departure: $1']);
 
 // Englisch für Diktat und Karte (Mobil 4.6)
 Object.assign(EN, { 'Diktieren': 'Dictate', 'Tipp: Mikrofon-Knopf zum Diktieren': 'Tip: microphone button to dictate', 'Hört zu … zum Beenden aufs Mikrofon tippen': 'Listening … tap the microphone to stop',
