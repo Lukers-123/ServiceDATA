@@ -650,6 +650,13 @@ body.tabpage .top h1{padding-left:6px}
 .ul-now{font-size:11px;font-weight:800;color:#fff;background:#0d8f86;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .ul-warn{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:var(--red)}.ul-warn svg{width:15px;height:15px;flex:none;margin-top:1px}
 .ul-add{margin-top:8px}.ul-add svg{width:16px;height:16px}
+.nt-bar{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px}
+.nt-bar[hidden]{display:none}
+.nt-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--acc);font:inherit;font-size:14px;font-weight:600;padding:4px 2px;cursor:pointer}
+.nt-btn svg{width:17px;height:17px}
+.nt-out{align-self:stretch;border:1px dashed var(--bd);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;color:var(--text);background:var(--soft)}
+.nt-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.nt-t{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -671,7 +678,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '5.2';
+const VERSION = '5.3';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -1782,7 +1789,7 @@ async function renderInstall(id, hl) {
     <div class="card"><div style="margin-bottom:10px">${ST_TAGS(x)}</div>
       <dl class="sum">${dt('Einsatzart', artLabel(artOfE(x)))}${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Abflug', x.abflugort)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
-    ${isRep(x) ? `<div class="card"><h2>Reparatur</h2><dl class="sum">${dt('Ticket', x.repTicket)}</dl>${[['repFehler', 'Fehlerbild'], ['repUrsache', 'Ursache / Diagnose'], ['repArbeiten', 'Durchgeführte Arbeiten']].filter(([k]) => x[k]).map(([k, l]) => `<div class="lbl" style="margin-top:10px">${l}</div><div style="white-space:pre-wrap">${esc(x[k])}</div>`).join('')}${(x.ersatzteile || []).length ? `<div class="lbl" style="margin-top:10px">Ersatzteile</div>${x.ersatzteile.map(p => `<div class="chk ok" style="padding:4px 0">${IC.check}${esc(partStr(p))}${p.geraetId && (x.geraete || []).find(g => g.id === p.geraetId)?.seriennummer ? ' · SN ' + esc(x.geraete.find(g => g.id === p.geraetId).seriennummer) : ''}</div>`).join('')}` : ''}</div>` : ''}
+    ${isRep(x) ? `<div class="card"><h2>Reparatur</h2><dl class="sum">${dt('Ticket', x.repTicket)}</dl>${[['repFehler', 'Fehlerbild'], ['repUrsache', 'Ursache / Diagnose'], ['repArbeiten', 'Durchgeführte Arbeiten']].filter(([k]) => x[k]).map(([k, l]) => `<div class="lbl" style="margin-top:10px">${l}</div><div style="white-space:pre-wrap" data-ntx>${esc(x[k])}</div>`).join('')}${(x.ersatzteile || []).length ? `<div class="lbl" style="margin-top:10px">Ersatzteile</div>${x.ersatzteile.map(p => `<div class="chk ok" style="padding:4px 0">${IC.check}${esc(partStr(p))}${p.geraetId && (x.geraete || []).find(g => g.id === p.geraetId)?.seriennummer ? ' · SN ' + esc(x.geraete.find(g => g.id === p.geraetId).seriennummer) : ''}</div>`).join('')}` : ''}</div>` : ''}
     ${x.ort ? locCardHTML(x.ort) : ''}
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
     ${(x.geraete || []).map((g, i) => { const p = prodById(g.gehaeuseId); return `<div class="mcard" ${isHl(g) ? 'style="border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,204,0,.35)" data-hl' : ''}><span class="num">${i + 1}</span><span class="thumb">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="t1">${esc(p?.name || g.gehaeuseName || 'Gehäuse unbekannt')}</div>
@@ -1792,8 +1799,8 @@ async function renderInstall(id, hl) {
     ${progViewHTML(x)}
     ${(x.kontakte || []).length ? `<div class="sec-t">Ansprechpartner</div>${x.kontakte.map(k => `<div class="card" style="padding:12px 14px"><div style="font-weight:700">${esc(k.name || '–')}</div>${k.rolle ? `<div class="hint">${esc(k.rolle)}</div>` : ''}
       <div class="btns two" style="margin-top:10px">${k.telefon ? `<a class="btn slim" href="tel:${esc(k.telefon.replace(/[^\d+]/g, ''))}">${IC.phone} Anrufen</a>` : ''}${k.email ? `<a class="btn slim" href="mailto:${esc(k.email)}">${IC.mail} E-Mail</a>` : ''}</div>${k.telefon ? `<div class="hint" style="margin-top:6px">${esc(k.telefon)}${k.email ? ' · ' + esc(k.email) : ''}</div>` : ''}</div>`).join('')}` : ''}
-    ${x.notizen ? `<div class="card"><h2>Notizen</h2><div style="white-space:pre-wrap">${esc(x.notizen)}</div></div>` : ''}
-    ${x.einstellungen ? `<div class="card"><h2>Einstellungen</h2><div style="white-space:pre-wrap">${esc(x.einstellungen)}</div></div>` : ''}
+    ${x.notizen ? `<div class="card"><h2>Notizen</h2><div style="white-space:pre-wrap" data-ntx>${esc(x.notizen)}</div></div>` : ''}
+    ${x.einstellungen ? `<div class="card"><h2>Einstellungen</h2><div style="white-space:pre-wrap" data-ntx>${esc(x.einstellungen)}</div></div>` : ''}
     ${!(x.fotos || []).length && x.fotosAnzahl ? `<div class="card"><h2>Fotos (${x.fotosAnzahl})</h2><div id="cFotos" class="hint">${cloudOn() && navigator.onLine ? '<span class="spin" style="display:inline-block;vertical-align:-2px"></span> Fotos werden geladen …' : 'Fotos sind nur mit Netz sichtbar.'}</div></div>` : ''}
     ${(x.fotos || []).length ? `<div class="card"><h2>Fotos</h2><div class="pgrid">${x.fotos.map((f, i) => `<button class="ph" data-fi="${i}"><img src="${f.bild}" alt="" loading="lazy">${f.titel ? `<span>${esc(f.titel)}</span>` : ''}</button>`).join('')}</div>${x.fotosMehr ? `<p class="hint" style="margin-top:8px">+ ${x.fotosMehr} weitere Fotos am PC</p>` : ''}</div>` : ''}
   </main>
@@ -3274,6 +3281,124 @@ function applyLang(l) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang-set]'); if (b && b.dataset.langSet !== LANG) applyLang(b.dataset.langSet); });
 document.documentElement.lang = LANG; if (LANG === 'en') trNode(document.body);
+
+/* ---------------- Übersetzung (Mobil 5.3): weitere Texte + Notizen übersetzen ---------------- */
+Object.assign(EN, {
+"Einsatz": "Job",
+"Keine Maschinen erfasst": "No machines recorded",
+"Gehäuse nicht gewählt": "Cabinet not chosen",
+"Gehäuse unbekannt": "Unknown cabinet",
+"Fotos werden geladen …": "Loading photos …",
+"Erfassung fortsetzen": "Continue capture",
+"Du erfasst Änderungen und Ergänzungen (z. B. neue Maschinen, Fotos, Seriennummern) auf dem iPhone. Beim Senden übernimmt ServiceDATA nur, was du hier änderst.": "You capture changes and additions (e.g. new machines, photos, serial numbers) on the iPhone. When you send, ServiceDATA only takes over what you change here.",
+"Ergänzen": "Add details",
+"Foto wird gespeichert …": "Saving photo …",
+"Foto gespeichert": "Photo saved",
+"Das Foto wird aus dieser Erfassung gelöscht.": "The photo will be deleted from this capture.",
+"Kein Zugriff auf die Kamera. Bitte in den iOS-Einstellungen erlauben (Einstellungen › Safari › Kamera) und erneut versuchen.": "No access to the camera. Please allow it in the iOS settings (Settings › Safari › Camera) and try again.",
+"Kein Zugriff auf die Kamera (Einstellungen › Safari › Kamera)": "No access to the camera (Settings › Safari › Camera)",
+"Anmeldung bei Microsoft nötig": "Microsoft sign-in required",
+"Wartende Erfassung gesendet ✓": "Waiting capture sent ✓",
+"Das ist kein Nextcloud-Freigabelink (…/s/…).": "This is not a Nextcloud share link (…/s/…).",
+"Der Link zeigt nicht auf ServiceDATA-Mobil-Daten.json.": "The link does not point to ServiceDATA-Mobil-Daten.json.",
+"Die Nextcloud erlaubt keinen direkten Zugriff aus der App (CORS).": "Nextcloud does not allow direct access from the app (CORS).",
+"Die Nextcloud erlaubt keinen direkten Zugriff aus der App (CORS). Dann bitte die Nextcloud-App oder den Kurzbefehl benutzen.": "Nextcloud does not allow direct access from the app (CORS). Please use the Nextcloud app or the shortcut instead.",
+"geholt. Jetzt antippen und die Datei auswählen (Auf meinem iPhone › ServiceDATA). Damit siehst du auch, was der PC schon übernommen hat.": ". Now tap and pick the file (On My iPhone › ServiceDATA). This also shows you what the PC has already taken over.",
+"Ordner": "Folder",
+"nicht angemeldet": "not signed in",
+"Deine Erfassungen bleiben im iPhone. Senden und Abgleich gehen erst nach erneuter Anmeldung wieder.": "Your captures stay on the iPhone. Sending and syncing work again only after signing in again.",
+"Dein aktueller Standort wird als Position von": "Your current location will be saved as the position of",
+"gespeichert. Nur benutzen, wenn du gerade in der Location bist.": ". Only use this while you are at the location.",
+"Danach gilt wieder die Position aus ServiceDATA.": "After that the position from ServiceDATA applies again.",
+"Eintragen": "Add"
+});
+EN_RX.unshift(
+  [/^(\d+)\ gesendete\ Erfassung\(en\)\ mit\ (\d+)\ Fotos\ werden\ von\ diesem\ Gerät\ gelöscht\.\ In\ ServiceDATA\ bleibt\ alles\ erhalten\.$/, "$1 sent capture(s) with $2 photos will be deleted from this device. Everything stays in ServiceDATA."],
+  [/^(.+?)\ hat\ schon\ eine\ Position\ \((.+?)\)\.\ Durch\ deinen\ aktuellen\ Standort\ ersetzen\?$/, "$1 already has a position ($2). Replace it with your current location?"],
+  [/^„(.+?)“\ wird\ mit\ allen\ Fotos\ von\ diesem\ Gerät\ gelöscht\.$/, "“$1” will be deleted from this device together with all its photos."],
+  [/^Laden\ über\ den\ Freigabelink\ fehlgeschlagen:\ (.+?)$/, "Loading via the share link failed: $1"],
+  [/^(\d+)\ Maschine\(n\)\ ohne\ Seriennummer$/, "$1 machine(s) without serial number"],
+  [/^(.+?)\ –\ wird\ später\ erneut\ versucht$/, "$1 – will be retried later"],
+  [/^(\d+)\ Fotos\ werden\ gespeichert\ …$/, "Saving $1 photos …"],
+  [/^Kamera\ nicht\ verfügbar:\ (.+?)$/, "Camera not available: $1"],
+  [/^Server\ antwortet\ mit\ (.+?)$/, "Server responds with $1"],
+  [/^(\d+)\ Fotos\ gespeichert$/, "$1 photos saved"],
+  [/^(.+?)\ nicht\ geladen\ \((.+?)\)$/, "$1 not loaded ($2)"],
+  [/^Maschine\ (.+?)\ angelegt$/, "Machine $1 added"],
+  [/^Maschine\ (.+?)\ erkannt$/, "Machine $1 recognised"],
+  [/^(.+?)\ nicht\ geladen$/, "$1 not loaded"]
+);
+
+// Zusammengesetzte Texte („A · B“, „Label: Wert“, „A – B“) stückweise übersetzen
+const trTextBase = trText;
+trText = function (s) {
+  const r = trTextBase(s); if (r != null) return r;
+  const k = s.replace(/\s+/g, ' ').trim(); if (!k) return null;
+  const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0];
+  const quiet = x => { const n = TR_MISS.size; const y = trTextBase(x); if (TR_MISS.size > n) TR_MISS.delete(x.replace(/\s+/g, ' ').trim()); return y; };
+  if (k.includes(' · ')) { let ch = false; const t = k.split(' · ').map(p => { const x = quiet(p); if (x != null) { ch = true; return x.trim(); } return p; }); if (ch) { TR_MISS.delete(k); return lead + t.join(' · ') + trail; } }
+  for (const sep of [' + ', ' – ']) if (k.includes(sep)) { const ps = k.split(sep); const t0 = quiet(ps[0]); if (t0 != null) { TR_MISS.delete(k); return lead + [t0.trim(), ...ps.slice(1)].join(sep) + trail; } }
+  const m = k.match(/^([^:]{2,40}): (.+)$/); if (m && EN[m[1]] != null) { TR_MISS.delete(k); return lead + EN[m[1]] + ': ' + m[2] + trail; }
+  return null;
+};
+
+// Notizen übersetzen: eingebaute, lokale Übersetzung des Browsers (Translator-API), wenn vorhanden.
+// Safari auf dem iPhone hat sie (noch) nicht – dann Hinweis auf „Text markieren › Übersetzen“ (iOS übersetzt auf dem Gerät).
+const NT = { tr: new Map(), det: null };
+function ntGuessLang(t) {
+  const de = (t.match(/[äöüß]|\b(der|die|das|und|ist|nicht|mit|für|auf|wurde|bei|ein|eine|noch|auch)\b/gi) || []).length;
+  const en = (t.match(/\b(the|and|is|not|with|for|on|was|at|a|an|still|also|of|to)\b/gi) || []).length;
+  return de >= en ? 'de' : 'en';
+}
+async function ntDetect(t) {
+  try { if ('LanguageDetector' in self) { NT.det = NT.det || await LanguageDetector.create(); const l = (await NT.det.detect(t))?.[0]?.detectedLanguage; if (l === 'de' || l === 'en') return l; } } catch { }
+  return ntGuessLang(t);
+}
+async function ntTranslate(text, target, onProgress) {
+  const src = await ntDetect(text); if (src === target) return { same: true };
+  const key = src + '>' + target; let t = NT.tr.get(key);
+  if (!t) {
+    if (await Translator.availability({ sourceLanguage: src, targetLanguage: target }) === 'unavailable') throw new Error('unavailable');
+    t = await Promise.race([Translator.create({ sourceLanguage: src, targetLanguage: target, monitor(m) { m.addEventListener('downloadprogress', e => onProgress?.(e.loaded)); } }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 120000))]);
+    NT.tr.set(key, t);
+  }
+  const out = []; for (const line of text.split('\n')) out.push(line.trim() ? await t.translate(line) : line);
+  return { text: out.join('\n') };
+}
+const NT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 5c1 3.5 3.5 6 6.5 7.5M10.5 5c-1 3.5-3.5 6.5-6.5 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg>';
+function ntWire(root) {
+  const els = [...(root.matches?.('textarea.inp, [data-ntx]') ? [root] : []), ...(root.querySelectorAll?.('textarea.inp, [data-ntx]') || [])];
+  for (const el of els) {
+    if (el.dataset.nt) continue; el.dataset.nt = '1';
+    const isTa = el.tagName === 'TEXTAREA', val = () => isTa ? el.value : el.textContent;
+    const bar = document.createElement('div'); bar.className = 'nt-bar'; bar.setAttribute('data-notr', '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-btn';
+    const lbl = () => { b.innerHTML = NT_IC + (LANG === 'en' ? 'Translate' : 'Übersetzen'); };
+    lbl(); bar.appendChild(b);
+    const sync = () => { bar.hidden = !val().trim(); };
+    if (isTa) { el.addEventListener('input', () => { sync(); bar.querySelector('.nt-out')?.remove(); }); el.parentElement.appendChild(bar); } else el.after(bar);
+    sync();
+    b.onclick = async () => {
+      let o = bar.querySelector('.nt-out'); if (o) { o.remove(); return; }
+      const en = LANG === 'en'; o = document.createElement('div'); o.className = 'nt-out'; bar.appendChild(o);
+      if (!('Translator' in self)) {
+        o.innerHTML = en ? '<b>Tip:</b> select the text, then tap <b>Translate</b> in the menu. The iPhone translates on the device.' : '<b>Tipp:</b> Text markieren und im Menü <b>Übersetzen</b> wählen. Das iPhone übersetzt direkt auf dem Gerät.';
+        if (isTa) { el.focus(); el.select(); }
+        else { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+        return;
+      }
+      o.innerHTML = `<span class="spin" style="display:inline-block;vertical-align:-2px"></span> ${en ? 'Translating …' : 'Übersetze …'}`;
+      try {
+        const r = await ntTranslate(val(), en ? 'en' : 'de', p => { o.textContent = (en ? 'Downloading language pack … ' : 'Sprachpaket wird geladen … ') + Math.round(p * 100) + ' %'; });
+        if (r.same) { o.textContent = en ? 'This text is already in English.' : 'Der Text ist schon auf Deutsch.'; return; }
+        o.innerHTML = `<div class="nt-h">${en ? 'Machine translation · not saved' : 'Maschinelle Übersetzung · wird nicht gespeichert'}</div><div class="nt-t"></div>`;
+        o.querySelector('.nt-t').textContent = r.text;
+      } catch (e) { o.textContent = en ? 'Translation not possible on this device.' : 'Übersetzung auf diesem Gerät nicht möglich.'; }
+    };
+  }
+}
+new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) ntWire(n); }); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', e => { if (e.target.closest('[data-lang-set]')) setTimeout(() => $$('.nt-btn').forEach(b => { b.innerHTML = NT_IC + (LANG === 'en' ? 'Translate' : 'Übersetzen'); b.parentElement.querySelector('.nt-out')?.remove(); }), 0); });
 
 /* ---------------- Diktat (Mobil 4.6) ----------------
    Mikrofon-Knopf in allen mehrzeiligen Feldern (Notizen, Störung, Einstellungen, Progressive-Notiz)
