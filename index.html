@@ -651,7 +651,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.8';
+const VERSION = '4.9';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -3585,8 +3585,10 @@ function tdAll() {
     else if (o.op === 'bearbeitet') Object.assign(t, o.daten || {});
     t.lokal = true;
   }
-  return [...m.values()];
+  return [...m.values()].filter(tdSeen);
 }
+/* 4.9: nur Aufgaben anzeigen, die mir zugewiesen sind oder die ich erstellt habe (wie PC v0.79) */
+const tdSeen = t => { const me = techKey(S.user); return !!me && ((t.zugewiesen || []).some(n => techKey(n) === me) || techKey(t.erstelltVon) === me); };
 const tdMine = t => { const me = techKey(S.user); return (t.zugewiesen || []).some(n => techKey(n) === me) || (!(t.zugewiesen || []).length && techKey(t.erstelltVon) === me); };
 const tdOver = t => !t.erledigt && t.faellig && t.faellig < today();
 const tdSort = (a, b) => (tdOver(a) ? 0 : 1) - (tdOver(b) ? 0 : 1) || (TD_RANK[a.prio] ?? 1) - (TD_RANK[b.prio] ?? 1) || (a.faellig || '9999').localeCompare(b.faellig || '9999') || (a.erstelltAm || '').localeCompare(b.erstelltAm || '');
