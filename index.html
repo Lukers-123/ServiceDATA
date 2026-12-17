@@ -431,6 +431,14 @@ main.page-in>:nth-child(2){animation-delay:.03s}main.page-in>:nth-child(3){anima
 .date-ic.bb{background:rgba(255,169,77,.18);color:var(--orange)}.date-ic.st{background:rgba(255,107,107,.18);color:var(--red)}
 .item .t2 .tag{margin-bottom:1px}
 .tag.bearb{background:rgba(255,169,77,.2);color:var(--orange)}
+.tag.rep{background:rgba(160,110,240,.2);color:var(--rep,#b892ff)}
+html[data-theme="firma"],html[data-theme="hell"]{--rep:#7b3fc4}
+.artseg{display:flex;gap:8px;margin:0 0 12px}
+.artseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;font-size:15px;padding:12px 8px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--text)}
+.artseg button svg{width:20px;height:20px}
+.artseg button.on{border-color:var(--yellow);background:var(--soft)}
+.artseg button.rep.on{border-color:var(--rep,#b892ff)}
+.part{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .tag.stoer{background:rgba(255,107,107,.2);color:var(--red)}
 
 /* ---- Diktat und Karte (Mobil 4.6) ---- */
@@ -651,7 +659,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '4.9';
+const VERSION = '5.0';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -728,7 +736,10 @@ const erfDel = id => tx('erf', 'readwrite', s => s.delete(id));
 
 /* ---------------- Zustand ---------------- */
 const S = { user: '', stamm: null, cur: null, saveT: null, urls: new Map() };
-const STEPS = [['ort', 'Ort'], ['kontakt', 'Kontakt'], ['maschinen', 'Maschinen'], ['fotos', 'Fotos'], ['plan', 'Plan'], ['abschluss', 'Abschluss']];
+const STEPS_INST = [['ort', 'Ort'], ['kontakt', 'Kontakt'], ['maschinen', 'Maschinen'], ['fotos', 'Fotos'], ['plan', 'Plan'], ['abschluss', 'Abschluss']];
+// Reparaturen (4.9): eigener Schritt „Fehler“, kein Aufstellplan
+const STEPS_REP = [['ort', 'Ort'], ['fehler', 'Fehler'], ['kontakt', 'Kontakt'], ['maschinen', 'Maschinen'], ['fotos', 'Fotos'], ['abschluss', 'Abschluss']];
+const stepsOf = () => isRep(S.cur?.daten) ? STEPS_REP : STEPS_INST;
 // Geführte Erfassung: Überschrift, Erklärung, Kurztext für die Übersicht
 const STEP_INFO = {
   ort: ['Wo wird installiert?', 'Location, Datum und Techniker. Bei bekannten Locations füllt die App Land und Floor selbst aus.', 'Location, Datum, Bank und Techniker'],
@@ -736,6 +747,7 @@ const STEP_INFO = {
   maschinen: ['Maschinen erfassen', 'Kamera in der LiveView auf jedes Typenschild halten. Gehäuse, Seriennummer und Software werden gelesen. Progressives kommen darunter.', 'Typenschilder scannen, Software, Progressives'],
   fotos: ['Fotos der Installation', 'Gesamtansicht, Bank, Verkabelung. Fotos einzelner Maschinen hängen schon an der Maschine.', 'Gesamtansicht und Details'],
   plan: ['Aufstellplan legen', 'Maschine antippen, dann im Plan an ihren Platz ziehen. Mit zwei Fingern zoomen und verschieben.', 'Maschinen antippen und an ihren Platz ziehen'],
+  fehler: ['Was ist defekt?', 'Fehlerbild, Ursache und was du gemacht hast. Ersatzteile mit der Maschine eintragen.', 'Fehlerbild, Arbeiten, Ersatzteile'],
   abschluss: ['Prüfen und senden', 'Status setzen, Notizen ergänzen und die Erfassung an ServiceDATA senden.', 'Status, Notizen, an ServiceDATA senden'],
 };
 const STATUS = { installiert: 'Installiert', geplant: 'Geplant', stoerung: 'Störung' };
@@ -754,6 +766,16 @@ const katOf = d => (d && KATS.some(k => k.id === d.kategorie)) ? d.kategorie : '
 const katLabel = id => (KATS.find(k => k.id === id) || KATS[0]).label;
 // Gaming Arts nutzt dieselben Geräte wie MII; Magie hat Jackpotcontroller statt Progressives und keine Jurisdiction
 const katPlat = k => k === 'magie' ? 'magie' : 'mii';
+/* Einsatzart wie am PC (ab PC v0.78): art = installation | reparatur, fehlend = installation */
+const REP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5a2.12 2.12 0 0 1-3-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg>';
+const INST_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+const EARTEN = [{ id: 'installation', label: 'Installation', ic: INST_IC }, { id: 'reparatur', label: 'Reparatur', ic: REP_IC }];
+const artOfE = d => d?.art === 'reparatur' ? 'reparatur' : 'installation';
+const isRep = d => artOfE(d) === 'reparatur';
+const artLabel = a => a === 'reparatur' ? 'Reparatur' : 'Installation';
+const REP_TAG = x => isRep(x) ? `<span class="tag rep">${REP_IC}Reparatur</span>` : '';
+const partStr = p => [p.anzahl && +p.anzahl !== 1 ? p.anzahl + '×' : '', p.bezeichnung, p.artikelnr && '(' + p.artikelnr + ')'].filter(Boolean).join(' ');
+const artSegHTML = (cur, id) => `<div class="artseg" id="${id}">${EARTEN.map(a => `<button type="button" data-art="${a.id}" class="${a.id === 'reparatur' ? 'rep' : ''} ${a.id === cur ? 'on' : ''}">${a.ic}${esc(a.label)}</button>`).join('')}</div>`;
 // Gaming-Arts-Spiele: Abkürzung (GGZ1) -> Name (Glory of Giza), gepflegt am PC im Produktkatalog
 const spielName = c => { c = String(c || '').trim().toUpperCase(); return c ? (S.stamm?.spiele || []).find(x => x.code === c)?.name || '' : ''; };
 const spielLabel = c => { c = String(c || '').trim(); if (!c) return ''; const n = spielName(c); return n ? `${n} (${c.toUpperCase()})` : c; };
@@ -769,15 +791,16 @@ function devNums(geraete, ids) {
   const out = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i + 1 ? `${ns[i]}–${ns[j]}` : j === i + 1 ? `${ns[i]}, ${ns[j]}` : String(ns[i])); i = j; }
   return out.join(', ');
 }
-const pickKat = () => sheet(`<h3>Welche Installation?</h3><p class="hint" style="margin-top:-4px">Wähle die Kategorie. Du kannst sie später im Schritt Ort noch ändern.</p>
+let pickArt = 'installation';
+const pickKat = () => sheet(`<h3>Was möchtest du erfassen?</h3>${artSegHTML('installation', 'pkArt')}<p class="hint" style="margin-top:-4px">Wähle die Kategorie. Beides kannst du später im Schritt Ort noch ändern.</p>
   <div class="ktiles">${KATS.map(k => `<button class="ktile" ${k.soon ? 'disabled' : `data-close="${k.id}"`}>${k.soon ? '<span class="soon">Coming soon</span>' : ''}${k.ic}<b>${esc(k.label)}</b><small>${esc(k.desc)}</small></button>`).join('')}</div>
-  <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Abbrechen</button></div>`);
-const blankDaten = () => ({ kategorie: 'mii', datum: today(), ort: '', abflugort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '', plan: { objekte: [] } });
+  <div class="btns" style="margin-top:12px"><button class="btn" data-close="">Abbrechen</button></div>`, el => { pickArt = 'installation'; $$('#pkArt [data-art]', el).forEach(b => b.onclick = () => { pickArt = b.dataset.art; $$('#pkArt [data-art]', el).forEach(x => x.classList.toggle('on', x === b)); }); });
+const blankDaten = () => ({ art: 'installation', kategorie: 'mii', datum: today(), ort: '', abflugort: '', floor: '', bank: '', land: '', bundesland: '', orderNr: '', jurisdiction: '', techniker: [S.user].filter(Boolean), status: 'installiert', inBearbeitung: false, stoerungText: '', kontakte: [], geraete: [], progs: [], jpc: [], notizen: '', einstellungen: '', plan: { objekte: [] } });
 const newErf = (daten, basis) => ({ id: uid(), erstelltAm: new Date().toISOString(), geaendertAm: new Date().toISOString(), von: S.user, basisId: basis?.id || '', basisRev: basis?.rev || 0, basis: basis ? basisSnap(basis) : null, daten, fotos: [], gesendetAm: '', gesendetStand: '' });
-const DATEN_KEYS = ['kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'abflugort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen', 'plan'];
+const DATEN_KEYS = ['art', 'repTicket', 'repFehler', 'repUrsache', 'repArbeiten', 'ersatzteile', 'repBezug', 'kategorie', 'datum', 'mehrtaegig', 'datumBis', 'ort', 'abflugort', 'floor', 'bank', 'land', 'bundesland', 'orderNr', 'jurisdiction', 'techniker', 'status', 'inBearbeitung', 'stoerungText', 'kontakte', 'geraete', 'progs', 'jpc', 'notizen', 'einstellungen', 'plan'];
 const pickDaten = b => { const x = {}; for (const k of DATEN_KEYS) if (b[k] !== undefined) x[k] = clone(b[k]); x.geraete = (x.geraete || []).map(g => ({ id: g.id, gehaeuseId: g.gehaeuseId || '', seriennummer: g.seriennummer || '', spiel: g.spiel || '', software: g.software || '', dongle: g.dongle || '', notiz: g.notiz || '', modell: g.modell || '', baujahr: g.baujahr || '', maschinenId: g.maschinenId || '' })); x.kontakte = (x.kontakte || []).filter(k => k.name || k.telefon || k.email).map(k => ({ name: k.name || '', rolle: k.rolle || '', telefon: k.telefon || '', email: k.email || '' })); return x; };
 const basisSnap = b => pickDaten(b);
-const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' + e.daten.bank : ''}` : 'Neue Installation';
+const erfTitle = e => e.daten.ort ? `${e.daten.ort}${e.daten.bank ? ' · Bank ' + e.daten.bank : ''}` : (isRep(e.daten) ? 'Neue Reparatur' : 'Neue Installation');
 const sig = e => JSON.stringify([e.daten, e.fotos.map(f => [f.id, f.titel, f.geraetId])]);
 const erfState = e => e.wartet ? 'wartet' : !e.gesendetAm ? 'entwurf' : (sig(e) !== e.gesendetStand ? 'geaendert' : 'gesendet');
 const STATE_LBL = { entwurf: 'Entwurf', gesendet: 'Gesendet', geaendert: 'Geändert', wartet: 'Wartet auf Netz' };
@@ -972,12 +995,12 @@ function addTabbar(on) {
   document.body.classList.add('tabpage');
   $('#app').insertAdjacentHTML('beforeend', `<nav class="tabbar">
     <button data-tab="home" class="${on === 'home' ? 'on' : ''}">${TAB_IC.home}<span>Start</span></button>
-    <button data-tab="i" class="${on === 'i' ? 'on' : ''}">${TAB_IC.list}<span>Installationen</span></button>
+    <button data-tab="i" class="${on === 'i' ? 'on' : ''}">${TAB_IC.list}<span>Einsätze</span></button>
     <button data-tab="neu" class="tnew"><span class="pl">${IC.plus}</span><span>Erfassen</span></button>
     <button data-tab="karte" class="${on === 'karte' ? 'on' : ''}">${IC.map}<span>Karte</span></button>
     <button data-tab="einstellungen" class="${on === 'einstellungen' ? 'on' : ''}">${IC.gear}<span>Einstellungen</span></button></nav>`);
 }
-async function newInstallFlow() { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); }
+async function newInstallFlow() { const k = await pickKat(); if (!k) return; const e = newErf({ ...blankDaten(), kategorie: k, art: pickArt }); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; if (k === 'neu') return newInstallFlow(); go(k === 'home' ? '#/' : '#/' + k); });
 
 /* ---------------- Ziehen zum Aktualisieren (Startseite) ----------------
@@ -1043,7 +1066,7 @@ async function renderHome() {
   const dstr = now.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const dm = d => new Date(d + 'T00:00:00').toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit' });
   const dateChip = x => { const d = x.datum ? new Date(x.datum + 'T00:00:00') : null; return `<span class="ic date-ic ${x.status === 'stoerung' ? 'st' : x.inBearbeitung ? 'bb' : ''}">${d ? `<b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''))}</small>` : IC.cal}</span>`; };
-  const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}">${dateChip(x)}<span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))}${x.mehrtaegig && x.datumBis ? ' – ' + esc(dm(x.datumBis)) : ''}</div><div class="t2">${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}${!isMe(x) && (x.techniker || []).length ? ' · ' + esc(x.techniker.join(', ')) : ''}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="t2" style="color:var(--red)">${esc(x.stoerungText)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`;
+  const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}">${dateChip(x)}<span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))}${x.mehrtaegig && x.datumBis ? ' – ' + esc(dm(x.datumBis)) : ''}</div><div class="t2">${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}${!isMe(x) && (x.techniker || []).length ? ' · ' + esc(x.techniker.join(', ')) : ''}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="t2" style="color:var(--red)">${esc(x.stoerungText)}</div>` : ''}${isRep(x) && x.repFehler ? `<div class="t2" style="color:var(--rep,#b892ff)">${esc(x.repFehler.split('\n')[0])}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`;
   const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2">${ST_TAGS(e.daten)}${stateTag(e)}</div><div class="t2">${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
   const sec = (title, list, item, opt = {}) => (!list.length && !opt.empty) ? '' : `<section class="hsec ${opt.cls || ''}" ${opt.id ? `id="${opt.id}"` : ''}><div class="hsec-h"><h2>${title}</h2><span class="cnt">${list.length}</span>${opt.sub ? `<span class="hsub">${esc(opt.sub)}</span>` : ''}${opt.right || ''}</div>${list.length ? list.slice(0, opt.max || 50).map(item).join('') : `<div class="hempty">${opt.empty}</div>`}${list.length > (opt.max || 50) ? `<div class="hint" style="text-align:center">+ ${list.length - (opt.max || 50)} weitere</div>` : ''}</section>`;
   const hasStamm = !!S.stamm;
@@ -1051,18 +1074,18 @@ async function renderHome() {
   <main>
     ${isIOS && !standalone() ? `<div class="card ios-tip">${IC.alert}<div class="hint"><b>Tipp:</b> Für den Offline-Betrieb die App auf den Home-Bildschirm legen: in Safari unten auf <span class="kbd-share">${IC.share}</span> <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>. Sonst kann iOS die Daten nach einiger Zeit löschen.</div></div>` : ''}
     <div class="hgreet"><h1>${greet}, ${esc(S.user.split(' ')[0])}</h1><div>${esc(dstr)} · Deine Einsätze</div></div>
-    <button class="wkbar" data-jump="hNext">${ST_IC.woche}<span><b>Nächste Installationen</b></span><em>${naechste.length}</em></button>
+    <button class="wkbar" data-jump="hNext">${ST_IC.woche}<span><b>Nächste Einsätze</b></span><em>${naechste.length}</em></button>
     <div class="kpis k3">
       <button class="kpi gp" data-jump="hNext" aria-label="Geplant" title="Geplant">${ST_IC.geplant}<b>${mine.length}</b></button>
       <button class="kpi bb" data-jump="hNext" aria-label="In Bearbeitung" title="In Bearbeitung">${ST_IC.wip}<b>${bearb.length}</b></button>
       <button class="kpi st" data-jump="hStoer" aria-label="Störungen" title="Störungen">${ST_IC.stoerung}<b>${stoer.length}</b></button>
     </div>
-    <button class="newcard" id="hNew"><span class="ni">${IC.plus}</span><span><b>Neue Installation erfassen</b><small>Schritt für Schritt, vom Typenschild bis zum Plan</small></span></button>
+    <button class="newcard" id="hNew"><span class="ni">${IC.plus}</span><span><b>Neuen Einsatz erfassen</b><small>Installation oder Reparatur, Schritt für Schritt</small></span></button>
     ${sec('Auf dem iPhone in Arbeit', offen, erfItem)}
-    ${hasStamm ? sec('Nächste Installationen', naechste, einsatzItem, { id: 'hNext', empty: nAlle ? 'Keine geplanten Installationen und keine in Bearbeitung.' : 'Keine geplanten Installationen und keine in Bearbeitung für dich.', right: nToggle }) : ''}
+    ${hasStamm ? sec('Nächste Einsätze', naechste, einsatzItem, { id: 'hNext', empty: nAlle ? 'Keine geplanten Einsätze und keine in Bearbeitung.' : 'Keine geplanten Einsätze und keine in Bearbeitung für dich.', right: nToggle }) : ''}
     ${sec('Störungen', stoer, einsatzItem, { id: 'hStoer', cls: 'st' })}
     ${sec('Gesendet', fertig, erfItem, { max: 30 })}
-    ${!S.list.length && !alle.length && hasStamm ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neue Installation erfassen“.</div>` : ''}
+    ${!S.list.length && !alle.length && hasStamm ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neuen Einsatz erfassen“.</div>` : ''}
     ${!S.stamm && cloudCfgOk() && !cloudOn() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Melde dich mit deinem Firmenkonto an. Dann lädt die App alle Installationen und Produkte automatisch und sendet deine Erfassungen direkt an ServiceDATA.</div><button class="btn pri" id="hLogin">${IC.ms} Mit Microsoft anmelden</button></div>` : ''}
     ${!S.stamm && !cloudCfgOk() ? `<div class="card" style="margin-top:16px"><div class="hint" style="margin-bottom:10px">Noch keine Daten aus ServiceDATA geladen. Mit der Datei kennt die App eure Produkte, Locations und Einsätze.</div><button class="btn" id="hStamm">${IC.dl} Daten aus ServiceDATA laden</button></div>` : ''}
     <div class="foot">ServiceDATA Mobil ${VERSION}${S.stamm && S.stamm.quelle !== 'cloud' ? ` · Daten vom ${esc(fmtDT(S.stamm.erstelltAm))}` : ''}</div>
@@ -1092,7 +1115,7 @@ async function startPlanned(id) {
   const x = basisById(id); if (!x) return;
   const ok = await sheet(`<h3>${esc(x.ort || 'Einsatz')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h3><div style="margin:-4px 0 10px">${ST_TAGS(x)}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:0 0 10px">${esc(x.stoerungText)}</div>` : ''}
     <dl class="sum"><dt>Datum</dt><dd>${esc(fmtDate(x.datum))}${x.datumBis ? ' – ' + esc(fmtDate(x.datumBis)) : ''}</dd>${x.floor ? `<dt>Floor</dt><dd>${esc(x.floor)}</dd>` : ''}${x.orderNr ? `<dt>Order</dt><dd>${esc(x.orderNr)}</dd>` : ''}<dt>Techniker</dt><dd>${esc((x.techniker || []).join(', ') || '–')}</dd><dt>Maschinen</dt><dd>${(x.geraete || []).length}</dd></dl>
-    ${x.notizen ? `<p class="hint" style="white-space:pre-wrap">${esc(x.notizen)}</p>` : ''}
+    ${isRep(x) && x.repFehler ? `<div class="warn" style="margin:0 0 10px;white-space:pre-wrap">${esc(x.repFehler)}</div>` : ''}${x.notizen ? `<p class="hint" style="white-space:pre-wrap">${esc(x.notizen)}</p>` : ''}
     <div class="btns" style="margin-top:16px"><button class="btn pri big" data-close="go">Einsatz erfassen</button><button class="btn" data-close="">Abbrechen</button></div>`);
   if (ok !== 'go') return;
   startFrom(x, false);
@@ -1102,10 +1125,10 @@ async function startPlanned(id) {
 function renderSetupStart() {
   const e = S.cur; const d = e.daten; const k = KATS.find(x => x.id === katOf(d)) || KATS[0];
   const done = s => s !== 'abschluss' && stepOk(e, s);
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(e.basisId ? erfTitle(e) : 'Neue Installation')}</h1></div></div><main>
-    <div class="sw-hero"><div class="ki">${k.ic}</div><h2>${e.basisId ? 'Einsatz erfassen' : 'Neue Installation'}</h2><p>In 6 Schritten dokumentierst du die komplette Installation, vom Typenschild bis zum Aufstellplan. Alles wird sofort im iPhone gespeichert, auch ohne Netz.</p>
-      <div class="chips" style="justify-content:center;margin-top:12px"><span class="chip on">${esc(k.label)}</span>${d.ort ? `<span class="chip">${esc(d.ort)}</span>` : ''}${d.geraete.length ? `<span class="chip">${d.geraete.length} Maschinen</span>` : ''}</div></div>
-    <ol class="sw-list">${STEPS.map(([s], i) => `<li class="${done(s) ? 'ok' : ''}"><span class="n">${done(s) ? '✓' : i + 1}</span><div><b>${esc(STEP_INFO[s][0])}</b><small>${esc(STEP_INFO[s][2])}</small></div></li>`).join('')}</ol>
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(e.basisId ? erfTitle(e) : isRep(d) ? 'Neue Reparatur' : 'Neue Installation')}</h1></div></div><main>
+    <div class="sw-hero"><div class="ki">${isRep(d) ? REP_IC : k.ic}</div><h2>${e.basisId ? 'Einsatz erfassen' : isRep(d) ? 'Neue Reparatur' : 'Neue Installation'}</h2><p>${isRep(d) ? 'In 6 Schritten dokumentierst du die Reparatur, vom Fehlerbild bis zu den Ersatzteilen.' : 'In 6 Schritten dokumentierst du die komplette Installation, vom Typenschild bis zum Aufstellplan.'} Alles wird sofort im iPhone gespeichert, auch ohne Netz.</p>
+      <div class="chips" style="justify-content:center;margin-top:12px">${isRep(d) ? `<span class="chip on">Reparatur</span>` : ''}<span class="chip on">${esc(k.label)}</span>${d.ort ? `<span class="chip">${esc(d.ort)}</span>` : ''}${d.geraete.length ? `<span class="chip">${d.geraete.length} Maschinen</span>` : ''}</div></div>
+    <ol class="sw-list">${stepsOf().map(([s], i) => `<li class="${done(s) ? 'ok' : ''}"><span class="n">${done(s) ? '✓' : i + 1}</span><div><b>${esc(STEP_INFO[s][0])}</b><small>${esc(STEP_INFO[s][2])}</small></div></li>`).join('')}</ol>
     <p class="hint" style="text-align:center">Du kannst jederzeit oben zwischen den Schritten springen und später weitermachen.</p>
   </main><div class="bar"><button class="btn pri" id="swGo">Los geht's</button></div>`;
   $('#eBack').onclick = () => go('#/');
@@ -1132,11 +1155,12 @@ function stepOk(e, k) {
   if (k === 'fotos') return e.fotos.length > 0;
   if (k === 'kontakt') return d.kontakte.some(x => x.name.trim());
   if (k === 'plan') return d.geraete.some(pInPlan) && !pUnplaced(d).length;
+  if (k === 'fehler') return !!String(d.repFehler || '').trim();
   return !!e.gesendetAm && erfState(e) === 'gesendet';
 }
 function head(e, step, title) {
   return `<div class="top"><div class="top-row"><button class="ibtn" id="eBack" aria-label="Zurück">${IC.back}</button><h1>${esc(title || erfTitle(e))}</h1><span class="saved" id="saved">${IC.check}Gespeichert</span></div>
-  ${step ? `<div class="steps">${STEPS.map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}" aria-label="${esc(l)}"><i></i><span>${l}</span></button>`).join('')}</div><div class="prog"><i style="width:${Math.round((STEPS.findIndex(s => s[0] === step) + 1) / STEPS.length * 100)}%"></i></div>` : ''}</div>`;
+  ${step ? `<div class="steps">${stepsOf().map(([k, l], i) => `<button data-step="${k}" class="${k === step ? 'on' : ''} ${stepOk(e, k) ? 'ok' : ''}" aria-label="${esc(l)}"><i></i><span>${l}</span></button>`).join('')}</div><div class="prog"><i style="width:${Math.round((stepsOf().findIndex(s => s[0] === step) + 1) / stepsOf().length * 100)}%"></i></div>` : ''}</div>`;
 }
 function wireHead(step) {
   $('#eBack').onclick = () => go(step ? '#/' : `#/e/${S.cur.id}/maschinen`);
@@ -1144,8 +1168,8 @@ function wireHead(step) {
   $('.steps .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function navBar(step) {
-  const i = STEPS.findIndex(s => s[0] === step); const next = STEPS[i + 1];
-  return `<div class="bar">${i > 0 ? `<button class="btn back" data-goto="${STEPS[i - 1][0]}" aria-label="Zurück">${IC.back}</button>` : ''}${next ? `<button class="btn pri" data-goto="${next[0]}">Weiter: ${next[1]}</button>` : ''}</div>`;
+  const i = stepsOf().findIndex(s => s[0] === step); const next = stepsOf()[i + 1];
+  return `<div class="bar">${i > 0 ? `<button class="btn back" data-goto="${stepsOf()[i - 1][0]}" aria-label="Zurück">${IC.back}</button>` : ''}${next ? `<button class="btn pri" data-goto="${next[0]}">Weiter: ${next[1]}</button>` : ''}</div>`;
 }
 function bindInputs(root, obj) {
   $$('[data-k]', root).forEach(el => {
@@ -1161,7 +1185,7 @@ async function renderErf(step) {
     const locs = locIndex();
     const loc = locOf(d.ort);
     const techs = uniq([...(S.stamm?.techniker || [])]).filter(t => !d.techniker.some(x => x.toLowerCase() === t.toLowerCase()));
-    body = `<div class="card"><h2>Kategorie</h2><div class="seg" id="katSeg">${KATS.map(k => `<button data-k="${k.id}" class="${katOf(d) === k.id ? 'on' : ''}" ${k.soon ? 'disabled' : ''}>${esc(k.label)}${k.soon ? '<small>bald</small>' : ''}</button>`).join('')}</div></div>
+    body = `<div class="card"><h2>Einsatzart</h2>${artSegHTML(artOfE(d), 'artSeg')}<h2>Kategorie</h2><div class="seg" id="katSeg">${KATS.map(k => `<button data-k="${k.id}" class="${katOf(d) === k.id ? 'on' : ''}" ${k.soon ? 'disabled' : ''}>${esc(k.label)}${k.soon ? '<small>bald</small>' : ''}</button>`).join('')}</div></div>
       <div class="card">
       <div class="f"><label for="fOrt">Location *</label><input class="inp" id="fOrt" data-k="ort" list="locList" autocomplete="off" placeholder="z. B. Casino Musterstadt" enterkeyhint="next"><datalist id="locList">${locs.map(l => `<option value="${esc(l.ort)}">`).join('')}</datalist>
       ${!d.ort && locs.length ? `<div class="chips">${locs.slice(0, 8).map(l => `<button class="chip" data-loc="${esc(l.ort)}">${esc(l.ort)}</button>`).join('')}</div>` : ''}</div>
@@ -1178,6 +1202,18 @@ async function renderErf(step) {
     <div class="card"><h2>Techniker</h2><div class="chips" id="techChips">${d.techniker.map((t, i) => `<button class="chip x on" data-rt="${i}">${esc(t)}<i>×</i></button>`).join('')}</div>
       ${techs.length ? `<div class="lbl" style="margin-top:12px">Kollegen hinzufügen</div><div class="chips">${techs.map(t => `<button class="chip" data-at="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
       <div class="withbtn" style="margin-top:10px"><input class="inp" id="techNew" placeholder="Weiterer Name" enterkeyhint="done"><button class="scanbtn" id="techAdd" aria-label="Hinzufügen">${IC.plus}</button></div></div>`;
+  } else if (step === 'fehler') {
+    d.ersatzteile ||= [];
+    const devOpts = (d.geraete || []).map((g, n) => `<option value="${esc(g.id)}">${esc(g.seriennummer ? 'SN ' + g.seriennummer : 'Maschine ' + (n + 1))}</option>`).join('');
+    body = `<div class="card"><div class="f"><label for="fTicket">Ticket-/Meldungsnr.</label><input class="inp" id="fTicket" data-k="repTicket" autocomplete="off" enterkeyhint="next"></div>
+      <div class="f"><label>Fehlerbild / Meldung *</label><textarea class="inp" data-k="repFehler" rows="3" placeholder="Was wurde gemeldet? Welche Maschine, welche Fehlermeldung?"></textarea></div>
+      <div class="f"><label>Ursache / Diagnose</label><textarea class="inp" data-k="repUrsache" rows="3" placeholder="Was war die Ursache?"></textarea></div>
+      <div class="f"><label>Durchgeführte Arbeiten</label><textarea class="inp" data-k="repArbeiten" rows="3" placeholder="Was wurde getauscht, eingestellt, getestet?"></textarea></div></div>
+      <div class="card"><h2>Ersatzteile</h2>${d.ersatzteile.map((p, i) => `<div class="part" data-pi="${i}"><div class="f"><label>Bezeichnung</label><input class="inp" data-k="bezeichnung" autocomplete="off" placeholder="z. B. Netzteil, Touchscreen"></div>
+        <div class="row2"><div class="f"><label>Artikel-Nr.</label><input class="inp" data-k="artikelnr" autocomplete="off"></div><div class="f"><label>Anzahl</label><input class="inp" type="number" inputmode="numeric" min="1" data-k="anzahl"></div></div>
+        ${devOpts ? `<div class="f"><label>Maschine</label><select class="inp" data-k="geraetId"><option value="">–</option>${devOpts}</select></div>` : ''}
+        <button class="btn danger slim" data-rp="${i}" style="width:100%">${IC.trash} Entfernen</button></div>`).join('') || '<div class="hint">Keine Ersatzteile eingetragen.</div>'}
+      <button class="btn big" id="epAdd" style="margin-top:10px">${IC.plus} Ersatzteil</button></div>`;
   } else if (step === 'maschinen') {
     body = d.geraete.length ? d.geraete.map((g, i) => machineCard(g, i)).join('') : `<div class="empty">Noch keine Maschinen erfasst.</div>`;
     body += `<button class="btn pri big" id="mLive" style="margin-top:6px">${IC.live} LiveView: Typenschilder lesen</button>
@@ -1202,19 +1238,20 @@ async function renderErf(step) {
   } else {
     const miss = [];
     if (!d.ort.trim()) miss.push('Location fehlt');
-    if (!d.geraete.length) miss.push('Keine Maschinen erfasst');
+    if (isRep(d) && !String(d.repFehler || '').trim()) miss.push('Fehlerbild fehlt');
+    if (!d.geraete.length && !isRep(d)) miss.push('Keine Maschinen erfasst');
     const noSn = d.geraete.filter(g => !g.seriennummer.trim()).length; if (noSn) miss.push(`${noSn} Maschine(n) ohne Seriennummer`);
     const dup = d.geraete.map(g => g.seriennummer.trim().toUpperCase()).filter((s, i, a) => s && a.indexOf(s) !== i); if (dup.length) miss.push('Doppelte Seriennummer: ' + dup[0]);
     const nPl = d.geraete.filter(pInPlan).length, unPl = pUnplaced(d).length;
-    if (nPl && unPl === nPl) miss.push('Kein Aufstellplan'); else if (unPl) miss.push(`${unPl} Maschine(n) nicht im Aufstellplan`);
+    if (isRep(d)) { /* Reparaturen ohne Aufstellplan */ } else if (nPl && unPl === nPl) miss.push('Kein Aufstellplan'); else if (unPl) miss.push(`${unPl} Maschine(n) nicht im Aufstellplan`);
     const st = erfState(e);
-    body = `<div class="card"><h2>Status</h2><div class="seg" id="stSeg">${Object.entries(STATUS).map(([k, l]) => `<button data-st="${k}" class="st-${k} ${d.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    body = `<div class="card"><h2>Status</h2><div class="seg" id="stSeg">${Object.entries(STATUS).map(([k, l]) => `<button data-st="${k}" class="st-${k} ${d.status === k ? 'on' : ''}">${k === 'installiert' && isRep(d) ? 'Erledigt' : l}</button>`).join('')}</div>
       <div class="f" id="stoerBox" style="margin-top:12px;${d.status === 'stoerung' ? '' : 'display:none'}"><label>Was ist das Problem?</label><textarea class="inp" data-k="stoerungText" rows="3"></textarea></div>
       <div class="tgl"><span>Noch in Bearbeitung</span><label class="sw"><input type="checkbox" data-k="inBearbeitung"><span></span></label></div></div>
       <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon-Knopf zum Diktieren"></textarea></div>
       <div class="f"><label>Einstellungen</label><textarea class="inp" data-k="einstellungen" placeholder="z. B. Denomination, Limits, Konfiguration"></textarea></div></div>
-      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd><dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd>${nPl ? `<dt>Aufstellplan</dt><dd>${nPl - unPl} von ${nPl} Maschinen</dd>` : ''}</dl>
-      ${nPl - unPl ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
+      <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Einsatzart</dt><dd>${esc(artLabel(artOfE(d)))}</dd><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd>${isRep(d) && d.repFehler ? `<dt>Fehlerbild</dt><dd>${esc(d.repFehler.split('\n')[0])}</dd>` : ''}${isRep(d) && (d.ersatzteile || []).length ? `<dt>Ersatzteile</dt><dd>${d.ersatzteile.length}</dd>` : ''}<dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd>${nPl ? `<dt>Aufstellplan</dt><dd>${nPl - unPl} von ${nPl} Maschinen</dd>` : ''}</dl>
+      ${nPl - unPl && !isRep(d) ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
       <div style="margin-top:10px">${miss.length ? miss.map(m => `<div class="chk no">${IC.alert}${esc(m)}</div>`).join('') : `<div class="chk ok">${IC.check}Alles Wichtige ist erfasst</div>`}</div></div>
       ${st === 'wartet' ? `<div class="warn" style="background:rgba(120,170,255,.12);border-color:rgba(120,170,255,.4);color:var(--blue-t)">Wird automatisch gesendet, sobald das iPhone wieder Netz hat.</div>` : ''}
       ${st === 'gesendet' ? `<div class="okbox">Gesendet am ${esc(fmtDT(e.gesendetAm))}.${erfTaken(e) ? ` <b>Vom PC übernommen</b> am ${esc(fmtDT(erfTaken(e).importiertAm))}${erfTaken(e).importiertVon ? ' von ' + esc(erfTaken(e).importiertVon) : ''}.` : ' Noch nicht vom PC übernommen (sichtbar nach dem nächsten Aktualisieren).'} Änderungen danach kannst du einfach noch einmal senden: ServiceDATA aktualisiert dann dieselbe Installation.</div>` : st === 'geaendert' ? `<div class="warn">Seit dem Senden am ${esc(fmtDT(e.gesendetAm))} geändert. Bitte noch einmal senden.</div>` : ''}
@@ -1223,16 +1260,22 @@ async function renderErf(step) {
       : sendHintHTML()}
       <button class="btn danger slim" id="xDel" style="width:100%;margin-top:20px">${IC.trash} Erfassung löschen</button>`;
   }
-  const si = STEPS.findIndex(s => s[0] === step), inf = STEP_INFO[step];
-  const intro = inf ? `<div class="setup-h ${step === 'plan' && pPlaced(d).size ? 'compact' : ''}"><div class="setup-n">Schritt ${si + 1} von ${STEPS.length}</div><h2>${esc(inf[0])}</h2><p>${esc(inf[1])}</p></div>` : '';
+  const si = stepsOf().findIndex(s => s[0] === step), inf = STEP_INFO[step];
+  const intro = inf ? `<div class="setup-h ${step === 'plan' && pPlaced(d).size ? 'compact' : ''}"><div class="setup-n">Schritt ${si + 1} von ${stepsOf().length}</div><h2>${esc(inf[0])}</h2><p>${esc(inf[1])}</p></div>` : '';
   S.plan?.ro?.disconnect(); S.plan = null;
   $('#app').innerHTML = head(e, step) + `<main>${intro}${body}</main>` + navBar(step);
   wireHead(step);
   $$('[data-goto]').forEach(b => b.onclick = () => go(`#/e/${e.id}/${b.dataset.goto}`));
   const main = $('main');
-  if (step === 'ort') {
+  if (step === 'fehler') {
+    bindInputs($('.card', main), d);
+    $$('[data-pi]').forEach(c => bindInputs(c, d.ersatzteile[+c.dataset.pi]));
+    $$('[data-rp]').forEach(b => b.onclick = () => { d.ersatzteile.splice(+b.dataset.rp, 1); markDirty(); renderErf('fehler'); });
+    $('#epAdd').onclick = () => { d.ersatzteile.push({ id: uid(), bezeichnung: '', artikelnr: '', anzahl: 1, geraetId: '' }); markDirty(); renderErf('fehler'); setTimeout(() => $$('[data-pi]').pop()?.querySelector('input')?.focus(), 50); };
+  } else if (step === 'ort') {
     bindInputs(main, d);
     $$('#katSeg [data-k]').forEach(b => b.onclick = () => { if (b.disabled || d.kategorie === b.dataset.k) return; d.kategorie = b.dataset.k; markDirty(); renderErf('ort'); });
+    $$('#artSeg [data-art]').forEach(b => b.onclick = () => { if (artOfE(d) === b.dataset.art) return; d.art = b.dataset.art; markDirty(); renderErf('ort'); });
     $('#fOrt').addEventListener('change', () => applyLoc());
     $$('[data-loc]').forEach(b => b.onclick = () => { d.ort = b.dataset.loc; markDirty(); applyLoc(true); });
     $('#fLand').addEventListener('change', () => { d.bundesland = ''; $('#fBl').innerHTML = blOpts(d.land, ''); markDirty(); });
@@ -1678,23 +1721,23 @@ function progViewHTML(x) {
 }
 
 /* ---------------- Installationen abrufen (aus ServiceDATA) ---------------- */
-const instText = x => [x.ort, x.floor, x.bank && 'bank ' + x.bank, x.orderNr, x.land, x.bundesland, x.jurisdiction, x.notizen, x.einstellungen, x.stoerungText, ...(x.techniker || []),
+const instText = x => [artLabel(artOfE(x)), x.repTicket, x.repFehler, x.repUrsache, x.repArbeiten, ...(x.ersatzteile || []).map(partStr), x.ort, x.floor, x.bank && 'bank ' + x.bank, x.orderNr, x.land, x.bundesland, x.jurisdiction, x.notizen, x.einstellungen, x.stoerungText, ...(x.techniker || []),
   ...(x.geraete || []).flatMap(g => [g.seriennummer, g.software, g.spiel, spielName(g.spiel), g.dongle, g.notiz, prodById(g.gehaeuseId)?.name || g.gehaeuseName]), ...(x.kontakte || []).flatMap(k => [k.name, k.rolle, k.telefon, k.email]),
   ...(x.zubehoer || []).flatMap(z => [z.name, z.seriennummer])].filter(Boolean).join(' ').toLowerCase();
 const snEq = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
-const ST_TAG = x => x.status === 'stoerung' ? `<span class="tag stoer">${ST_IC.stoerung}Störung</span>` : x.status === 'geplant' ? `<span class="tag geplant">${ST_IC.geplant}Geplant</span>` : `<span class="tag gesendet">${ST_IC.installiert}Installiert</span>`;
+const ST_TAG = x => REP_TAG(x) + (x.status === 'stoerung' ? `<span class="tag stoer">${ST_IC.stoerung}Störung</span>` : x.status === 'geplant' ? `<span class="tag geplant">${ST_IC.geplant}Geplant</span>` : `<span class="tag gesendet">${ST_IC.installiert}${isRep(x) ? 'Erledigt' : 'Installiert'}</span>`);
 function renderInstalls() {
   const all = (S.stamm?.installationen || []).slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   S.iq ??= '';
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="iBack" aria-label="Zurück">${IC.back}</button><h1>Installationen</h1></div>
-    <div class="withbtn" style="padding:4px 0 6px"><input class="inp" id="iQ" type="search" placeholder="Location, Bank, Seriennummer, Order …" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="scanbtn" id="iScan" aria-label="Seriennummer scannen">${IC.scan}</button></div></div>
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="iBack" aria-label="Zurück">${IC.back}</button><h1>Einsätze</h1></div>
+    <div class="withbtn" style="padding:4px 0 6px"><input class="inp" id="iQ" type="search" placeholder="Location, Bank, Seriennummer, Order, Fehler …" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="scanbtn" id="iScan" aria-label="Seriennummer scannen">${IC.scan}</button></div></div>
     <main id="iList"></main>`;
   const q = $('#iQ'); q.value = S.iq;
   const draw = () => {
     const words = S.iq.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = words.length ? all.filter(x => { const t = x._t ||= instText(x); return words.every(w => t.includes(w)); }) : all;
     if (!all.length) { $('#iList').innerHTML = `<div class="empty">Noch keine Installationen geladen.<br>Lade die Daten aus ServiceDATA in den Einstellungen.</div>`; return; }
-    $('#iList').innerHTML = `<div class="hint" style="margin:0 4px 10px">${hits.length} von ${all.length} Installationen · ${S.stamm.quelle === 'cloud' ? 'abgeglichen ' + esc(fmtAgo(C.lastPull || S.stamm.erstelltAm)) : 'Stand ' + esc(fmtDT(S.stamm.erstelltAm))}</div>
+    $('#iList').innerHTML = `<div class="hint" style="margin:0 4px 10px">${hits.length} von ${all.length} Einsätzen · ${S.stamm.quelle === 'cloud' ? 'abgeglichen ' + esc(fmtAgo(C.lastPull || S.stamm.erstelltAm)) : 'Stand ' + esc(fmtDT(S.stamm.erstelltAm))}</div>
       ${hits.slice(0, 150).map(x => { const sn = words.length && (x.geraete || []).find(g => words.some(w => String(g.seriennummer || '').toLowerCase().includes(w)));
         return `<button class="item" data-iid="${esc(x.id)}"><span class="ic">${IC.pin}</span><span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))} · ${(x.geraete || []).length} Masch.${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}</div>${sn ? `<div class="t2" style="color:var(--acc)">SN ${esc(sn.seriennummer)}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`; }).join('')}
       ${!hits.length ? `<div class="empty">Nichts gefunden.${words.length ? '' : ''}</div>` : ''}`;
@@ -1721,10 +1764,11 @@ async function renderInstall(id, hl) {
   const hlW = String(hl || '').toLowerCase().split(/\s+/).filter(Boolean);
   const isHl = g => hlW.length && hlW.some(w => [g.seriennummer, g.dongle].some(v => String(v || '').toLowerCase().includes(w)));
   const open = (await erfAll()).find(e => e.basisId === x.id && erfState(e) !== 'gesendet');
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="dBack" aria-label="Zurück">${IC.back}</button><h1>${esc(x.ort || 'Installation')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h1></div></div><main>
+  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="dBack" aria-label="Zurück">${IC.back}</button><h1>${esc(x.ort || artLabel(artOfE(x)))}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</h1></div></div><main>
     <div class="card"><div style="margin-bottom:10px">${ST_TAGS(x)}</div>
-      <dl class="sum">${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Abflug', x.abflugort)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
+      <dl class="sum">${dt('Einsatzart', artLabel(artOfE(x)))}${dt('Kategorie', katLabel(katOf(x)))}${dt('Datum', fmtDate(x.datum) + (x.mehrtaegig && x.datumBis ? ' – ' + fmtDate(x.datumBis) : ''))}${dt('Ort', loc)}${dt('Abflug', x.abflugort)}${dt('Order-Nr.', x.orderNr)}${dt('Jurisdiction', x.jurisdiction)}${dt('Techniker', (x.techniker || []).join(', '))}${dt('Geändert', x.geaendertAm ? fmtDT(x.geaendertAm) + (x.geaendertVon ? ' · ' + x.geaendertVon : '') : '')}</dl>
       ${x.status === 'stoerung' && x.stoerungText ? `<div class="warn" style="margin:12px 0 0">${esc(x.stoerungText)}</div>` : ''}</div>
+    ${isRep(x) ? `<div class="card"><h2>Reparatur</h2><dl class="sum">${dt('Ticket', x.repTicket)}</dl>${[['repFehler', 'Fehlerbild'], ['repUrsache', 'Ursache / Diagnose'], ['repArbeiten', 'Durchgeführte Arbeiten']].filter(([k]) => x[k]).map(([k, l]) => `<div class="lbl" style="margin-top:10px">${l}</div><div style="white-space:pre-wrap">${esc(x[k])}</div>`).join('')}${(x.ersatzteile || []).length ? `<div class="lbl" style="margin-top:10px">Ersatzteile</div>${x.ersatzteile.map(p => `<div class="chk ok" style="padding:4px 0">${IC.check}${esc(partStr(p))}${p.geraetId && (x.geraete || []).find(g => g.id === p.geraetId)?.seriennummer ? ' · SN ' + esc(x.geraete.find(g => g.id === p.geraetId).seriennummer) : ''}</div>`).join('')}` : ''}</div>` : ''}
     ${x.ort ? locCardHTML(x.ort) : ''}
     <div class="sec-t">Maschinen (${(x.geraete || []).length})</div>
     ${(x.geraete || []).map((g, i) => { const p = prodById(g.gehaeuseId); return `<div class="mcard" ${isHl(g) ? 'style="border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,204,0,.35)" data-hl' : ''}><span class="num">${i + 1}</span><span class="thumb">${p?.bild ? `<img src="${p.bild}" alt="">` : IC.machine}</span><span class="tx"><div class="t1">${esc(p?.name || g.gehaeuseName || 'Gehäuse unbekannt')}</div>
@@ -1739,7 +1783,7 @@ async function renderInstall(id, hl) {
     ${!(x.fotos || []).length && x.fotosAnzahl ? `<div class="card"><h2>Fotos (${x.fotosAnzahl})</h2><div id="cFotos" class="hint">${cloudOn() && navigator.onLine ? '<span class="spin" style="display:inline-block;vertical-align:-2px"></span> Fotos werden geladen …' : 'Fotos sind nur mit Netz sichtbar.'}</div></div>` : ''}
     ${(x.fotos || []).length ? `<div class="card"><h2>Fotos</h2><div class="pgrid">${x.fotos.map((f, i) => `<button class="ph" data-fi="${i}"><img src="${f.bild}" alt="" loading="lazy">${f.titel ? `<span>${esc(f.titel)}</span>` : ''}</button>`).join('')}</div>${x.fotosMehr ? `<p class="hint" style="margin-top:8px">+ ${x.fotosMehr} weitere Fotos am PC</p>` : ''}</div>` : ''}
   </main>
-  <div class="bar"><button class="btn pri" id="dEdit">${IC.edit} ${open ? 'Erfassung fortsetzen' : 'Ergänzen / ändern'}</button></div>`;
+  <div class="bar">${isRep(x) ? '' : `<button class="btn" id="dRep" aria-label="Reparatur anlegen">${REP_IC} Reparatur</button>`}<button class="btn pri" id="dEdit">${IC.edit} ${open ? 'Erfassung fortsetzen' : 'Ergänzen / ändern'}</button></div>`;
   $('#dBack').onclick = () => history.length > 1 ? history.back() : go('#/i');
   $('[data-hl]')?.scrollIntoView({ block: 'center' });
   $$('[data-fi]').forEach(b => b.onclick = () => { const f = x.fotos[+b.dataset.fi]; const el = document.createElement('div'); el.className = 'lb'; el.innerHTML = `<div class="top-row" style="padding:calc(var(--st) + 6px) 8px 6px"><button class="ibtn" aria-label="Schließen">${IC.close}</button></div><img src="${f.bild}" alt="">${f.titel ? `<div class="lbb">${esc(f.titel)}</div>` : ''}`; el.onclick = () => el.remove(); document.body.append(el); });
@@ -1750,9 +1794,18 @@ async function renderInstall(id, hl) {
     $$('[data-cf]', el).forEach(b => b.onclick = () => { const f = list[+b.dataset.cf]; const lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = `<div class="top-row" style="padding:calc(var(--st) + 6px) 8px 6px"><button class="ibtn" aria-label="Schließen">${IC.close}</button></div><img src="${esc(f.gross)}" alt="">${f.titel ? `<div class="lbb">${esc(f.titel)}</div>` : ''}`; lb.onclick = () => lb.remove(); document.body.append(lb); });
   }).catch(err => { const el = $('#cFotos'); if (el) el.textContent = 'Fotos konnten nicht geladen werden: ' + err.message; });
   $('#dEdit').onclick = async () => {
-    if (!open && !await confirmSheet('Installation ergänzen?', 'Du erfasst Änderungen und Ergänzungen (z. B. neue Maschinen, Fotos, Seriennummern) auf dem iPhone. Beim Senden übernimmt ServiceDATA nur, was du hier änderst.', 'Ergänzen')) return;
+    if (!open && !await confirmSheet(isRep(x) ? 'Reparatur ergänzen?' : 'Installation ergänzen?', 'Du erfasst Änderungen und Ergänzungen (z. B. neue Maschinen, Fotos, Seriennummern) auf dem iPhone. Beim Senden übernimmt ServiceDATA nur, was du hier änderst.', 'Ergänzen')) return;
     startFrom(x, true);
   };
+  if ($('#dRep')) $('#dRep').onclick = () => startRepairFrom(x);
+}
+// Neue Reparatur aus einer Installation: Location, Bank, Kontakte und Maschinen übernehmen, wird am PC eine eigene Reparatur
+async function startRepairFrom(x) {
+  if (!await confirmSheet('Reparatur anlegen?', 'Location, Bank, Ansprechpartner und Maschinen dieser Installation werden übernommen. Am PC entsteht eine eigene Reparatur, die mit der Installation verknüpft ist.', 'Reparatur anlegen')) return;
+  normProgM(x); const b = pickDaten(x);
+  const d = Object.assign(blankDaten(), { art: 'reparatur', repBezug: x.id, kategorie: b.kategorie || 'mii', ort: b.ort || '', floor: b.floor || '', bank: b.bank || '', land: b.land || '', bundesland: b.bundesland || '', jurisdiction: b.jurisdiction || '', kontakte: b.kontakte || [], status: 'installiert' });
+  d.geraete = (b.geraete || []).map(g => ({ ...g, id: uid(), gehaeuseName: '' }));
+  const e = newErf(d, null); await erfPut(e); S.cur = e; go(`#/e/${e.id}/start`);
 }
 
 /* ---------------- Fotos ---------------- */
@@ -2894,6 +2947,21 @@ const EN = {};
 const EN_RX = [];
 const TR_MISS = new Set();
 const EN_F = { 'Seriennummer': 'Serial number', 'Gehäuse': 'Cabinet', 'Modell': 'Model', 'Baujahr': 'Year of manufacture', 'Software': 'Software', 'Dongle': 'Dongle', 'Notiz': 'Note', 'Einstellungen': 'Settings', 'Jurisdiction': 'Jurisdiction', 'Machine ID': 'Machine ID', 'Gerät': 'Device' };
+Object.assign(EN, {
+  /* 4.9 Reparaturen */
+  'Einsätze': 'Jobs', 'Nächste Einsätze': 'Upcoming jobs', 'Neuen Einsatz erfassen': 'Capture new job', 'Installation oder Reparatur, Schritt für Schritt': 'Installation or repair, step by step', 'Tippe auf „Neuen Einsatz erfassen“.': 'Tap “Capture new job”.',
+  'Keine geplanten Einsätze und keine in Bearbeitung.': 'No planned jobs and none in progress.', 'Keine geplanten Einsätze und keine in Bearbeitung für dich.': 'No planned jobs and none in progress for you.',
+  'Was möchtest du erfassen?': 'What would you like to capture?', 'Wähle die Kategorie. Beides kannst du später im Schritt Ort noch ändern.': 'Choose the category. You can still change both later in the Location step.',
+  'Installation': 'Installation', 'Reparatur': 'Repair', 'Einsatzart': 'Job type', 'Erledigt': 'Done', 'Neue Reparatur': 'New repair', 'Fehler': 'Fault', 'Was ist defekt?': 'What is broken?',
+  'Fehlerbild, Ursache und was du gemacht hast. Ersatzteile mit der Maschine eintragen.': 'Fault, cause and what you did. Enter spare parts with the machine.', 'Fehlerbild, Arbeiten, Ersatzteile': 'Fault, work, spare parts',
+  'In 6 Schritten dokumentierst du die Reparatur, vom Fehlerbild bis zu den Ersatzteilen. Alles wird sofort im iPhone gespeichert, auch ohne Netz.': 'In 6 steps you document the repair, from the fault to the spare parts. Everything is saved on the iPhone right away, even offline.',
+  'Ticket-/Meldungsnr.': 'Ticket / report no.', 'Fehlerbild / Meldung *': 'Fault / report *', 'Fehlerbild': 'Fault', 'Ursache / Diagnose': 'Cause / diagnosis', 'Durchgeführte Arbeiten': 'Work carried out', 'Ticket': 'Ticket',
+  'Was wurde gemeldet? Welche Maschine, welche Fehlermeldung?': 'What was reported? Which machine, which error message?', 'Was war die Ursache?': 'What was the cause?', 'Was wurde getauscht, eingestellt, getestet?': 'What was replaced, adjusted, tested?',
+  'Ersatzteile': 'Spare parts', 'Ersatzteil': 'Spare part', 'Bezeichnung': 'Description', 'Artikel-Nr.': 'Item no.', 'Anzahl': 'Quantity', 'Maschine': 'Machine', 'Keine Ersatzteile eingetragen.': 'No spare parts entered.', 'z. B. Netzteil, Touchscreen': 'e.g. power supply, touchscreen',
+  'Fehlerbild fehlt': 'Fault missing', 'Location, Bank, Seriennummer, Order, Fehler …': 'Location, bank, serial number, order, fault …', 'Reparatur anlegen?': 'Create repair?', 'Reparatur anlegen': 'Create repair', 'Reparatur ergänzen?': 'Add to repair?',
+  'Location, Bank, Ansprechpartner und Maschinen dieser Installation werden übernommen. Am PC entsteht eine eigene Reparatur, die mit der Installation verknüpft ist.': 'Location, bank, contacts and machines of this installation are copied. On the PC this becomes a separate repair linked to the installation.',
+});
+EN_RX.push([/^(\d+) von (\d+) Einsätzen · (.+)$/, (m, a, b, c) => `${a} of ${b} jobs · ${c.replace(/^Stand /, 'as of ').replace(/^abgeglichen /, 'synced ')}`]);
 const enF = s => s.split(/(, | und )/).map(x => x === ' und ' ? ' and ' : (EN_F[x] || x)).join('');
 Object.assign(EN, {
   // Allgemein / Start
