@@ -479,6 +479,8 @@ nav.tabbar{grid-template-columns:repeat(5,1fr)}
 .hseg{margin-left:auto;display:flex;background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:2px}
 .hseg button{border:0;background:none;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--muted)}
 .hseg button.on{background:var(--yellow);color:var(--ink)}
+.hpast{display:flex;align-items:center;gap:8px;margin:-2px 4px 10px;font-size:14px;color:var(--muted);font-weight:600}
+.hpast input{width:20px;height:20px;accent-color:var(--yellow);margin:0}
 /* ---- Nächster Einsatz, Aufgaben (Mobil 4.7) ---- */
 .hsec-h .hsub{color:var(--muted);font-size:13px;font-weight:600;margin-left:auto}
 .hsec-more{margin-left:auto;border:0;background:none;color:var(--acc);font-weight:700;font-size:15px;padding:4px 2px}
@@ -1066,7 +1068,8 @@ async function renderHome() {
   // Nächste Installationen (Mobil 4.8): alle geplanten und alle in Bearbeitung, nach Datum (laufende mehrtägige = heute, ohne Datum am Ende)
   let nAlle = false; try { nAlle = localStorage.getItem('servicedata.naechsteAlle') === '1'; } catch { }
   const nKey = x => !x.datum ? '9999' : x.datum < td && endOf(x) >= td ? td : x.datum;
-  const naechste = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id) && (nAlle || isMe(x)) && (x.status !== 'stoerung' || x.inBearbeitung))
+  let nOhneAlt = false; try { nOhneAlt = localStorage.getItem('servicedata.naechsteOhneAlt') === '1'; } catch { }
+  const naechste = (S.stamm?.einsaetze || []).filter(x => !startedBasis.has(x.id) && (nAlle || isMe(x)) && (x.status !== 'stoerung' || x.inBearbeitung) && (!nOhneAlt || !x.datum || endOf(x) >= td))
     .sort((a, b) => nKey(a).localeCompare(nKey(b)) || (a.ort || '').localeCompare(b.ort || ''));
   const nToggle = `<div class="hseg" id="nxWer"><button type="button" data-w="meine" class="${nAlle ? '' : 'on'}">Meine</button><button type="button" data-w="alle" class="${nAlle ? 'on' : ''}">Alle</button></div>`;
   const offen = S.list.filter(e => erfState(e) !== 'gesendet');
@@ -1078,7 +1081,7 @@ async function renderHome() {
   const dateChip = x => { const d = x.datum ? new Date(x.datum + 'T00:00:00') : null; return `<span class="ic date-ic ${x.status === 'stoerung' ? 'st' : x.inBearbeitung ? 'bb' : ''}">${d ? `<b>${d.getDate()}</b><small>${esc(d.toLocaleDateString(LOC(), { month: 'short' }).replace('.', ''))}</small>` : IC.cal}</span>`; };
   const einsatzItem = x => `<button class="item" data-plan="${esc(x.id)}">${dateChip(x)}<span class="tx"><div class="t1">${esc(x.ort || 'Ohne Location')}${x.bank ? ' · Bank ' + esc(x.bank) : ''}</div><div class="t2">${ST_TAGS(x)}${esc(fmtDate(x.datum))}${x.mehrtaegig && x.datumBis ? ' – ' + esc(dm(x.datumBis)) : ''}</div><div class="t2">${(x.geraete || []).length} Maschinen${x.orderNr ? ' · Order ' + esc(x.orderNr) : ''}${!isMe(x) && (x.techniker || []).length ? ' · ' + esc(x.techniker.join(', ')) : ''}</div>${x.status === 'stoerung' && x.stoerungText ? `<div class="t2" style="color:var(--red)">${esc(x.stoerungText)}</div>` : ''}${isRep(x) && x.repFehler ? `<div class="t2" style="color:var(--rep,#b892ff)">${esc(x.repFehler.split('\n')[0])}</div>` : ''}</span><span class="chev">${IC.chev}</span></button>`;
   const erfItem = e => { const st = erfState(e); const first = e.fotos[0]; return `<button class="item" data-erf="${e.id}"><span class="ic" ${first ? `data-ph="${first.id}"` : ''}>${IC.machine}</span><span class="tx"><div class="t1">${esc(erfTitle(e))}</div><div class="t2">${ST_TAGS(e.daten)}${stateTag(e)}</div><div class="t2">${esc(fmtDate(e.daten.datum))} · ${e.daten.geraete.length} Masch. · ${e.fotos.length} Fotos</div></span><span class="chev">${IC.chev}</span></button>`; };
-  const sec = (title, list, item, opt = {}) => (!list.length && !opt.empty) ? '' : `<section class="hsec ${opt.cls || ''}" ${opt.id ? `id="${opt.id}"` : ''}><div class="hsec-h"><h2>${title}</h2><span class="cnt">${list.length}</span>${opt.sub ? `<span class="hsub">${esc(opt.sub)}</span>` : ''}${opt.right || ''}</div>${list.length ? list.slice(0, opt.max || 50).map(item).join('') : `<div class="hempty">${opt.empty}</div>`}${list.length > (opt.max || 50) ? `<div class="hint" style="text-align:center">+ ${list.length - (opt.max || 50)} weitere</div>` : ''}</section>`;
+  const sec = (title, list, item, opt = {}) => (!list.length && !opt.empty) ? '' : `<section class="hsec ${opt.cls || ''}" ${opt.id ? `id="${opt.id}"` : ''}><div class="hsec-h"><h2>${title}</h2><span class="cnt">${list.length}</span>${opt.sub ? `<span class="hsub">${esc(opt.sub)}</span>` : ''}${opt.right || ''}</div>${opt.top || ''}${list.length ? list.slice(0, opt.max || 50).map(item).join('') : `<div class="hempty">${opt.empty}</div>`}${list.length > (opt.max || 50) ? `<div class="hint" style="text-align:center">+ ${list.length - (opt.max || 50)} weitere</div>` : ''}</section>`;
   const hasStamm = !!S.stamm;
   $('#app').innerHTML = `<div class="top"><div class="top-row"><div class="brand"><div class="sun" id="hdrSun"><img class="rays" src="icons/sun-rays.png" alt=""><img class="face" src="icons/sun-face.png" alt=""><img class="face wink" src="icons/sun-face-wink.png" alt=""></div><div><b>Service<span class="bdata">DATA</span></b><small>Mobil · ${esc(S.user)}</small></div></div>${cloudCfgOk() ? cloudChip() : fileChip()}</div></div>
   <main>
@@ -1092,7 +1095,7 @@ async function renderHome() {
     </div>
     <button class="newcard" id="hNew"><span class="ni">${IC.plus}</span><span><b>Neuen Einsatz erfassen</b><small>Installation oder Reparatur, Schritt für Schritt</small></span></button>
     ${sec('Auf dem iPhone in Arbeit', offen, erfItem)}
-    ${hasStamm ? sec('Nächste Einsätze', naechste, einsatzItem, { id: 'hNext', empty: nAlle ? 'Keine geplanten Einsätze und keine in Bearbeitung.' : 'Keine geplanten Einsätze und keine in Bearbeitung für dich.', right: nToggle }) : ''}
+    ${hasStamm ? sec('Nächste Einsätze', naechste, einsatzItem, { id: 'hNext', empty: nAlle ? 'Keine geplanten Einsätze und keine in Bearbeitung.' : 'Keine geplanten Einsätze und keine in Bearbeitung für dich.', right: nToggle, top: `<label class="hpast"><input type="checkbox" id="nxPast" ${nOhneAlt ? 'checked' : ''}><span>Vergangene ausblenden</span></label>` }) : ''}
     ${sec('Störungen', stoer, einsatzItem, { id: 'hStoer', cls: 'st' })}
     ${sec('Gesendet', fertig, erfItem, { max: 30 })}
     ${!S.list.length && !alle.length && hasStamm ? `<div class="empty">Noch keine Erfassungen.<br>Tippe auf „Neuen Einsatz erfassen“.</div>` : ''}
@@ -1103,6 +1106,7 @@ async function renderHome() {
   wireCloudChip(); addTabbar('home'); wirePull();
   $('#fileChip') && ($('#fileChip').onclick = async () => { if (await refreshStamm()) renderHome(); });
   $('#hNew').onclick = newInstallFlow;
+  $('#nxPast') && ($('#nxPast').onchange = e => { try { localStorage.setItem('servicedata.naechsteOhneAlt', e.target.checked ? '1' : '0'); } catch { } renderHome(); });
   $('#nxWer') && ($('#nxWer').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; try { localStorage.setItem('servicedata.naechsteAlle', b.dataset.w === 'alle' ? '1' : '0'); } catch { } renderHome(); });
   $('#hLogin') && ($('#hLogin').onclick = () => cloudLogin().catch(e => toast(e.message, true)));
   $('#hStamm') && ($('#hStamm').onclick = async () => { if (await refreshStamm()) renderHome(); });
@@ -3217,7 +3221,7 @@ EN_RX.unshift(
   [/^(\d+) von (\d+) Maschinen$/, '$1 of $2 machines'],
 );
 // Startseite wie am PC (3.12)
-Object.assign(EN, { 'Nächste Installationen': 'Upcoming installations', 'Meine': 'Mine', 'Alle': 'All', 'Keine geplanten Installationen und keine in Bearbeitung.': 'No planned installations and none in progress.', 'Keine geplanten Installationen und keine in Bearbeitung für dich.': 'No planned installations and none in progress for you.', 'Heute': 'Today', 'Diese Woche': 'This week', 'Nächste Woche': 'Next week', 'Später': 'Later', 'Störungen': 'Faults', 'Auf dem iPhone in Arbeit': 'In progress on this iPhone',
+Object.assign(EN, { 'Vergangene ausblenden': 'Hide past', 'Nächste Installationen': 'Upcoming installations', 'Meine': 'Mine', 'Alle': 'All', 'Keine geplanten Installationen und keine in Bearbeitung.': 'No planned installations and none in progress.', 'Keine geplanten Installationen und keine in Bearbeitung für dich.': 'No planned installations and none in progress for you.', 'Heute': 'Today', 'Diese Woche': 'This week', 'Nächste Woche': 'Next week', 'Später': 'Later', 'Störungen': 'Faults', 'Auf dem iPhone in Arbeit': 'In progress on this iPhone',
   'Heute keine Einsätze für dich eingeplant.': 'No jobs planned for you today.', 'Heute ist der letzte Tag dieser Woche.': 'Today is the last day of this week.', 'Diese Woche keine weiteren Einsätze für dich eingeplant.': 'No more jobs planned for you this week.',
   'Keine Installationen in Bearbeitung für dich.': 'No installations in progress for you.', 'Nichts vorhanden': 'Nothing there', 'Ohne Location': 'No location' });
 EN_RX.unshift([/^(Guten Morgen|Hallo|Guten Abend), (.*)$/, (m, g, n) => ({ 'Guten Morgen': 'Good morning', 'Hallo': 'Hello', 'Guten Abend': 'Good evening' }[g]) + ', ' + n],
