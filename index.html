@@ -491,6 +491,10 @@ nav.tabbar{grid-template-columns:repeat(5,1fr)}
 .nx-map{height:150px;border-radius:14px;overflow:hidden;background:var(--card2);position:relative;z-index:0}
 .nx-nomap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px}
 .nx-nomap svg{width:20px;height:20px}
+.nx-approx{position:absolute;left:8px;bottom:8px;z-index:700;background:rgba(255,255,255,.9);color:#334;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:8px;pointer-events:none}
+.kpin.approx span{border-style:dashed}
+.nx-card .btns .btn.slim{padding:10px 8px;gap:6px;font-size:15px;white-space:nowrap;min-width:0;overflow:hidden}
+.nx-card .btns .btn.slim svg{width:18px;height:18px}
 .nx-flug{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px}
 .nx-flug svg{width:20px;height:20px;color:var(--acc)}
 .kpin.flug span{width:24px;height:24px;background:#022652;display:grid;place-items:center;color:#fff;border-width:2px}
@@ -668,7 +672,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '5.4';
+const VERSION = '5.5';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -3741,19 +3745,59 @@ document.addEventListener('click', e => {
   const x = (S.stamm?.einsaetze || []).find(y => y.id === b.dataset.nx) || (S.stamm?.installationen || []).find(y => y.id === b.dataset.nx); if (!x) return;
   const g = b.hasAttribute('data-nxloc') ? geoOf(x.ort) : navTarget(x); if (g) window.open(mapsUrl(g, b.dataset.nav), '_blank');
 });
+/* 5.5: Ohne Kartenmarkierung sucht die App die Location (und den Abflugort) über OpenStreetMap und zeigt die
+   ungefähre Lage. Nur Anzeige: wird nicht als Position gespeichert und nicht an ServiceDATA gesendet.
+   Ergebnis bleibt in kv 'geoAuto' (Treffer 60 Tage, kein Treffer 7 Tage). Stufen: Name+Ort, Ort, Land. */
+let GEO_AUTO = null;
+const GEO_AUTO_P = kvGet('geoAuto').then(v => { GEO_AUTO = v || {}; }).catch(() => { GEO_AUTO = {}; });
+let GEO_AUTO_T = 0;
+async function nomSearch(q) {
+  const w = GEO_AUTO_T + 1100 - Date.now(); if (w > 0) await new Promise(r => setTimeout(r, w));
+  GEO_AUTO_T = Date.now();
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=0&accept-language=' + (LANG === 'en' ? 'en' : 'de') + '&q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const a = await r.json(); return a && a[0] ? { lat: +(+a[0].lat).toFixed(6), lon: +(+a[0].lon).toFixed(6) } : null;
+}
+async function geoAuto(g) {
+  if (!g) return null;
+  await GEO_AUTO_P;
+  const parts = g.flug ? [[g.adresse || g.ort]] : [[g.adresse || g.ort, g.bundesland, g.land], [g.bundesland, g.land], [g.land]];
+  const qs = [...new Set(parts.map(p => p.filter(Boolean).join(', ')).filter(Boolean))];
+  if (!qs.length) return null;
+  const key = geoKey((g.flug ? 'flug:' : '') + qs[0]), c = GEO_AUTO[key], age = c ? Date.now() - Date.parse(c.am || 0) : Infinity;
+  if (c && (c.lat != null ? age < 60 * 864e5 : age < 7 * 864e5)) return c.lat != null ? c : null;
+  if (!navigator.onLine) return c && c.lat != null ? c : null;
+  const stufe = g.flug ? ['ort'] : ['ort', 'region', 'land'];
+  let res = { lat: null, am: new Date().toISOString() };
+  try {
+    for (let i = 0; i < qs.length; i++) { const f = await nomSearch(qs[i]); if (f) { res = { ...f, stufe: stufe[i] || 'land', am: res.am }; break; } }
+  } catch { return c && c.lat != null ? c : null; }
+  GEO_AUTO[key] = res; kvSet('geoAuto', GEO_AUTO).catch(() => { });
+  return res.lat != null ? res : null;
+}
 async function drawNextMap(x) {
   const el = $('#nxMap'); if (!el) return;
-  const t = navTarget(x), loc = geoOf(x.ort); const pts = [loc, x.abflugort ? t : null].filter(hasPos);
-  if (!pts.length) return;
+  let t = navTarget(x), loc = geoOf(x.ort); let pts = [loc, x.abflugort ? t : null].filter(hasPos);
+  let auto = null;
+  if (!hasPos(loc) && loc && (loc.ort || loc.adresse)) {
+    const a = await geoAuto(loc);
+    if (a) { auto = a; loc = { ...loc, lat: a.lat, lon: a.lon, auto: a.stufe }; }
+  }
+  if (x.abflugort && !hasPos(t)) { const a = await geoAuto(t); if (a) t = { ...t, lat: a.lat, lon: a.lon, auto: a.stufe }; }
+  pts = [loc?.auto && loc.auto !== 'ort' ? null : loc, x.abflugort ? t : null].filter(hasPos);
+  const area = auto && auto.stufe !== 'ort' ? auto : null;
+  if (!pts.length && !area) return;
   let LF; try { LF = await loadLeaflet(); } catch { return; }
   if (!el.isConnected) return;
+  el.querySelector('.nx-nomap')?.remove();
+  if (auto) el.insertAdjacentHTML('beforeend', `<div class="nx-approx">${auto.stufe === 'ort' ? 'Ungefähre Lage (Suche nach dem Namen)' : pts.length ? 'Location nicht gefunden, nur Abflugort' : 'Nur die Gegend, Location nicht gefunden'}</div>`);
   const map = LF.map(el, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false });
   map.createPane('land'); map.getPane('land').style.zIndex = 150;
   loadEuropa().then(geo => LF.geoJSON(geo, { pane: 'land', interactive: false, style: () => ({ className: 'k-land', weight: 1 }) }).addTo(map)).catch(() => { });
   LF.tileLayer(TILE_URL, { maxZoom: 19, crossOrigin: true, errorTileUrl: NO_TILE }).addTo(map);
-  if (hasPos(loc)) LF.marker([loc.lat, loc.lon], { interactive: false, icon: LF.divIcon({ className: 'kpin next', html: '<span></span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
+  if (hasPos(loc) && (!loc?.auto || loc.auto === 'ort')) LF.marker([loc.lat, loc.lon], { interactive: false, icon: LF.divIcon({ className: 'kpin next' + (loc.auto ? ' approx' : ''), html: '<span></span>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map);
   if (x.abflugort && hasPos(t)) LF.marker([t.lat, t.lon], { interactive: false, icon: LF.divIcon({ className: 'kpin flug', html: `<span>${IC.plane}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
-  if (pts.length > 1) map.fitBounds(pts.map(p => [p.lat, p.lon]), { padding: [26, 26], maxZoom: 14 }); else map.setView([pts[0].lat, pts[0].lon], 14);
+  if (pts.length > 1) map.fitBounds(pts.map(p => [p.lat, p.lon]), { paddingTopLeft: [26, 26], paddingBottomRight: [26, auto ? 42 : 26], maxZoom: 14 }); else if (pts.length) map.setView([pts[0].lat, pts[0].lon], 14); else map.setView([area.lat, area.lon], area.stufe === 'land' ? 5 : 10);
 }
 
 /* ---------------- Aufgaben (Mobil 4.7) ----------------
@@ -3907,7 +3951,7 @@ async function renderTasks() {
 }
 // Urlaub gibt es nur am PC (Mobil 5.4 entfernt) – alte, nie gesendete Urlaubs-Änderungen aufräumen
 kvSet('ulOps', null).catch(() => { });
-Object.assign(EN, { 'Nächster Einsatz': 'Next job', 'Morgen': 'Tomorrow', 'Noch keine Kartenmarkierung': 'No map marker yet', 'Zur Location': 'To the location', 'Zum Flughafen': 'To the airport', 'Die oberen Knöpfe navigieren zum Flughafen.': 'The buttons above navigate to the airport.',
+Object.assign(EN, { 'Ungefähre Lage (Suche nach dem Namen)': 'Approximate location (search by name)', 'Nur die Gegend, Location nicht gefunden': 'Area only, location not found', 'Location nicht gefunden, nur Abflugort': 'Location not found, departure point only', 'Nächster Einsatz': 'Next job', 'Morgen': 'Tomorrow', 'Noch keine Kartenmarkierung': 'No map marker yet', 'Zur Location': 'To the location', 'Zum Flughafen': 'To the airport', 'Die oberen Knöpfe navigieren zum Flughafen.': 'The buttons above navigate to the airport.',
   'Abflugort / Flughafen': 'Departure / airport', 'z. B. Flughafen München (MUC)': 'e.g. Munich Airport (MUC)', 'Abflug': 'Departure',
   'Aufgaben': 'Tasks', 'Meine Aufgaben': 'My tasks', 'Alle': 'All', 'Aufgabe': 'Task', 'Neue Aufgabe': 'New task', 'Was ist zu tun?': 'What needs doing?', 'Notiz': 'Note', 'Priorität': 'Priority', 'Hoch': 'High', 'Mittel': 'Medium', 'Niedrig': 'Low', 'Fällig': 'Due', 'Zuständig': 'Assigned to',
   'Speichern': 'Save', 'Anlegen': 'Create', 'Erledigt': 'Done', 'Wieder öffnen': 'Reopen', 'Wieder offen': 'Reopened', 'Erledigt ✓ – geht beim nächsten Senden an ServiceDATA': 'Done ✓ – goes to ServiceDATA with the next send',
@@ -3970,6 +4014,28 @@ EN_RX.unshift([/^(\d+) von (\d+) Locations noch ohne Position\. Antippen, dann �
   else { await new Promise(r => setTimeout(r, Math.max(0, 1150 - (performance.now() - t0)))); splashOut(); }
   cloudAuto();
   setTimeout(ocrPreload, 8000);
+})();
+/* ---------------- 5.5: Knopfleiste nach der Tastatur wieder unten ----------------
+   iOS 26 lässt fest positionierte Leisten (Weiter-Knöpfe, Tab-Leiste) nach dem Schließen der Tastatur manchmal
+   auf der Höhe stehen, die sie bei offener Tastatur hatten (mitten im Bild). Ein kurzes Aus- und Einblenden von
+   #app zwingt WebKit, die Ansicht neu zu berechnen; die Scrollposition bleibt erhalten. */
+(function () {
+  if (!isIOS) return;
+  const txt = el => !!el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color]),textarea,select,[contenteditable]:not([contenteditable=false])');
+  let tm = [];
+  function relayout() {
+    if (txt(document.activeElement)) return;
+    const a = document.getElementById('app'); if (!a) return;
+    a.querySelectorAll('.page-in').forEach(m => m.classList.remove('page-in'));
+    const x = scrollX, y = scrollY;
+    a.style.display = 'none'; void a.offsetHeight; a.style.display = '';
+    scrollTo(x, y);
+  }
+  function later() { tm.forEach(clearTimeout); tm = [150, 500].map(ms => setTimeout(relayout, ms)); }
+  document.addEventListener('focusout', e => { if (txt(e.target)) later(); });
+  let vh = visualViewport ? visualViewport.height : innerHeight;
+  visualViewport?.addEventListener('resize', () => { const h = visualViewport.height; if (h - vh > 80) later(); vh = h; });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') later(); });
 })();
 </script>
 </body>
