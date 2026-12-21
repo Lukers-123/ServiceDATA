@@ -640,16 +640,6 @@ body.tabpage .top h1{padding-left:6px}
 .ptr.ready .ptr-ic{background:var(--yellow);color:var(--ink)}
 /* Mobil 4.2: mehr Abstand zwischen Kopfzeile und Begrüßung */
 .hgreet{margin-top:24px}
-.ul-card{padding:4px 0}
-.ul-row{display:flex;align-items:flex-start;gap:12px;width:100%;padding:11px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;border-top:1px solid var(--bd)}
-.ul-card>.ul-row:first-child{border-top:0}
-.ul-row .tx{flex:1;min-width:0}.ul-row .t1{font-weight:700;font-size:15px}.ul-row .t2{font-size:13px;color:var(--muted);margin-top:2px}
-.ul-ic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#0d8f86;background:color-mix(in srgb,#0d8f86 14%,transparent);border:1px dashed color-mix(in srgb,#0d8f86 55%,transparent)}
-.ul-ic svg{width:18px;height:18px}
-.ul-row.mine .ul-ic{border-style:solid}
-.ul-now{font-size:11px;font-weight:800;color:#fff;background:#0d8f86;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
-.ul-warn{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:var(--red)}.ul-warn svg{width:15px;height:15px;flex:none;margin-top:1px}
-.ul-add{margin-top:8px}.ul-add svg{width:16px;height:16px}
 .nt-bar{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px}
 .nt-bar[hidden]{display:none}
 .nt-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--acc);font:inherit;font-size:14px;font-weight:600;padding:4px 2px;cursor:pointer}
@@ -678,7 +668,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '5.3';
+const VERSION = '5.4';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -3842,24 +3832,24 @@ async function tdEdit(id) {
 function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; el.after(b); el.parentElement.classList.add('has-mic'); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
 async function tdBuildFile() {
   await TD_P;
-  const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS, urlaubOps: UL_OPS };
+  const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS };
   const zip = await makeZip([{ name: 'aufgaben.json', data: new TextEncoder().encode(JSON.stringify(out, null, 2)) }]);
   const d = new Date(); return new File([zip], `SD-Aufgaben_${today()}_${pad(d.getHours())}${pad(d.getMinutes())}_${slug(S.user) || 'iphone'}.zip`, { type: 'application/zip' });
 }
 async function tdSend() {
-  await TD_P; await UL_P; if (!TD_OPS.length && !UL_OPS.length) return toast('Keine offenen Änderungen');
+  await TD_P; if (!TD_OPS.length) return toast('Keine offenen Änderungen');
   const file = await tdBuildFile();
-  const mark = async () => { const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); UL_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); await kvSet('ulOps', UL_OPS); };
+  const mark = async () => { const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); };
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: file.name }); await mark(); toast(TD_OPS.length ? 'Aufgaben gesendet ✓' : 'Änderungen gesendet ✓'); ncAfterSend(); return true; }
+    try { await navigator.share({ files: [file], title: file.name }); await mark(); toast('Aufgaben gesendet ✓'); ncAfterSend(); return true; }
     catch (err) { if (err.name === 'AbortError') { toast('Senden abgebrochen'); return false; } console.warn(err); }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   await mark(); toast('Datei gespeichert – im Austauschordner unter „eingang“ ablegen', false, 5000); return true;
 }
-const tdPending = () => TD_OPS.filter(o => !o.gesendetAm).length + UL_OPS.filter(o => !o.gesendetAm).length;
+const tdPending = () => TD_OPS.filter(o => !o.gesendetAm).length;
 function tdSendBarHTML() {
-  const n = tdPending(), m = TD_OPS.length + UL_OPS.length;
+  const n = tdPending(), m = TD_OPS.length;
   if (!m) return '';
   return `<div class="td-send ${n ? '' : 'sent'}">${IC.send}<span>${n ? `${n} Änderung${n > 1 ? 'en' : ''} noch nicht an ServiceDATA gesendet` : `Gesendet · wartet auf Übernahme am PC`}</span><button class="btn ${n ? 'pri' : ''} slim" data-tdsend>${n ? 'Senden' : 'Nochmal'}</button></div>`;
 }
@@ -3909,122 +3899,14 @@ async function renderTasks() {
 {
   const be0 = buildExport;
   buildExport = async function (e) {
-    await TD_P; await UL_P; if (!TD_OPS.length && !UL_OPS.length) return be0(e);
+    await TD_P; if (!TD_OPS.length) return be0(e);
     const mk0 = makeZip; let used = false;
-    makeZip = async files => { const f = files.find(x => x.name === 'erfassung.json'); if (f && !used) { used = true; const j = JSON.parse(new TextDecoder().decode(f.data)); if (TD_OPS.length) j.aufgabenOps = TD_OPS.map(({ gesendetAm, ...o }) => o); if (UL_OPS.length) j.urlaubOps = UL_OPS.map(({ gesendetAm, ...o }) => o); f.data = new TextEncoder().encode(JSON.stringify(j, null, 2)); } return mk0(files); };
-    try { const r = await be0(e); const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); UL_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); await kvSet('ulOps', UL_OPS); return r; } finally { makeZip = mk0; }
+    makeZip = async files => { const f = files.find(x => x.name === 'erfassung.json'); if (f && !used) { used = true; const j = JSON.parse(new TextDecoder().decode(f.data)); j.aufgabenOps = TD_OPS.map(({ gesendetAm, ...o }) => o); f.data = new TextEncoder().encode(JSON.stringify(j, null, 2)); } return mk0(files); };
+    try { const r = await be0(e); const t = new Date().toISOString(); TD_OPS.forEach(o => o.gesendetAm ||= t); await kvSet('tdOps', TD_OPS); return r; } finally { makeZip = mk0; }
   };
 }
-/* ---------------- Urlaub (Mobil 5.2, PC v0.81) ----------------
-   Kommt vom PC mit der Daten-Datei (stamm.urlaub [{id,person,ab,bis,notiz,geloescht,geaendertAm}]).
-   Eigene Änderungen als Liste in kv 'ulOps' [{op:'neu'|'bearbeitet'|'geloescht', id, am, von, daten:{ab,bis,notiz}}];
-   sie reisen mit den Aufgaben-Änderungen (SD-Aufgaben_….zip › urlaubOps) oder mit jeder Erfassung (urlaubOps).
-   Urlaub nur für sich selbst (S.user); der PC prüft das beim Übernehmen nochmal. */
-let UL_OPS = [];
-const UL_P = kvGet('ulOps').then(v => { UL_OPS = Array.isArray(v) ? v : []; }).catch(() => { });
-const VAC_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
-async function ulOpsPrune() {
-  await UL_P; const st = new Map((S.stamm?.urlaub || []).map(u => [u.id, u]));
-  const keep = UL_OPS.filter(o => { const u = st.get(o.id); return !u || (u.geaendertAm || '') < o.am; });
-  if (keep.length !== UL_OPS.length) { UL_OPS = keep; await kvSet('ulOps', UL_OPS); }
-}
-async function ulOp(op, id, daten) { await UL_P; UL_OPS.push({ op, id, am: new Date().toISOString(), von: S.user, ...(daten ? { daten } : {}) }); await kvSet('ulOps', UL_OPS); }
-function ulAll() {
-  const m = new Map((S.stamm?.urlaub || []).map(u => [u.id, { ...u }]));
-  for (const o of UL_OPS) {
-    let u = m.get(o.id);
-    if (o.op === 'neu') { if (!u) m.set(o.id, { id: o.id, person: o.von, notiz: '', ...o.daten, lokal: true }); continue; }
-    if (!u || (u.geaendertAm || '') >= o.am) continue;
-    if (o.op === 'geloescht') u.geloescht = true; else if (o.op === 'bearbeitet') Object.assign(u, o.daten || {});
-    u.lokal = true;
-  }
-  return [...m.values()].filter(u => !u.geloescht && u.ab).map(u => ({ ...u, bis: u.bis && u.bis >= u.ab ? u.bis : u.ab })).sort((a, b) => a.ab.localeCompare(b.ab) || (a.person || '').localeCompare(b.person || ''));
-}
-const ulMine = u => techKey(u.person) === techKey(S.user);
-const ulD = d => { const x = new Date(d + 'T00:00:00'); return x.toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', ...(x.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
-const ulRange = u => u.ab === u.bis ? ulD(u.ab) : `${ulD(u.ab)} – ${ulD(u.bis)}`;
-const ulDays = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1;
-// eigene geplante Einsätze im Zeitraum
-const ulMyJobs = (a, b) => (S.stamm?.einsaetze || []).filter(x => x.datum && x.datum <= b && ((x.mehrtaegig && x.datumBis) || x.datum) >= a && (x.techniker || []).some(t => techKey(t) === techKey(S.user)));
-function ulRowHTML(u) {
-  const mine = ulMine(u), now = u.ab <= today() && u.bis >= today();
-  const jobs = mine ? ulMyJobs(u.ab, u.bis) : [];
-  return `<${mine ? 'button' : 'div'} class="ul-row ${mine ? 'mine' : ''}" ${mine ? `data-ul="${esc(u.id)}"` : ''}><span class="ul-ic">${VAC_IC}</span><span class="tx"><div class="t1">${esc(u.person)}${now ? ' <span class="ul-now">Jetzt</span>' : ''}</div>
-    <div class="t2">${esc(ulRange(u))} · <span>${ulDays(u.ab, u.bis)} ${ulDays(u.ab, u.bis) === 1 ? 'Tag' : 'Tage'}</span>${u.notiz ? ' · ' + esc(u.notiz) : ''}</div>${jobs.length ? `<div class="ul-warn">${IC.alert}<span>Du bist in der Zeit eingeplant: ${jobs.map(x => esc(x.ort || 'Einsatz') + ' ' + ulD(x.datum)).join(', ')}</span></div>` : ''}</span>${u.lokal ? '<span class="td-loc" title="Noch nicht an ServiceDATA gesendet">●</span>' : ''}</${mine ? 'button' : 'div'}>`;
-}
-async function ulEdit(id) {
-  const u = id ? ulAll().find(x => x.id === id) : null;
-  if (u && !ulMine(u)) return false;
-  const td = today();
-  const v = await sheet(`<h3>${u ? 'Urlaub bearbeiten' : 'Urlaub eintragen'}</h3>
-    <p class="hint" style="margin:0 2px 12px"><b>${esc(S.user)}</b><br>Urlaub kannst du nur für dich selbst eintragen.</p>
-    <div class="row2"><div class="f"><label for="ulA">Erster Tag</label><input class="inp" type="date" id="ulA"></div><div class="f"><label for="ulB">Letzter Tag</label><input class="inp" type="date" id="ulB"></div></div>
-    <div class="f"><label for="ulN">Notiz (optional)</label><input class="inp" id="ulN" autocomplete="off" placeholder="z. B. halber Tag"></div>
-    <div id="ulInfo"></div>
-    <div class="btns" style="margin-top:14px"><button class="btn pri" data-close="ok">${u ? 'Speichern' : 'Eintragen'}</button>${u ? `<button class="btn danger" data-close="del">Löschen</button>` : ''}<button class="btn" data-close="">Abbrechen</button></div>`, el => {
-    $('#ulA', el).value = u?.ab || td; $('#ulB', el).value = u?.bis || td; $('#ulN', el).value = u?.notiz || '';
-    const upd = () => { const a = $('#ulA', el).value; if (a && (!$('#ulB', el).value || $('#ulB', el).value < a)) $('#ulB', el).value = a; const b = $('#ulB', el).value || a; const jobs = a ? ulMyJobs(a, b) : [];
-      $('#ulInfo', el).innerHTML = a ? `<p class="hint" style="margin:2px">${ulDays(a, b)} ${ulDays(a, b) === 1 ? 'Tag' : 'Tage'}</p>${jobs.length ? `<div class="ul-warn">${IC.alert}<span>Du bist in der Zeit eingeplant: ${jobs.map(x => esc(x.ort || 'Einsatz') + ' ' + ulD(x.datum)).join(', ')}</span></div>` : ''}` : ''; };
-    $('#ulA', el).addEventListener('change', upd); $('#ulB', el).addEventListener('change', upd); $('#ulA', el).addEventListener('input', upd); $('#ulB', el).addEventListener('input', upd); upd();
-    S.ulSheet = () => ({ ab: $('#ulA', el).value, bis: $('#ulB', el).value || $('#ulA', el).value, notiz: $('#ulN', el).value.trim() });
-  });
-  const d = S.ulSheet?.(); S.ulSheet = null;
-  if (v === 'del' && u) { if (await confirmSheet('Urlaub löschen?', esc(ulRange(u)), 'Löschen', true) !== 'ok') return false; await ulOp('geloescht', u.id); toast('Urlaub gelöscht – geht beim nächsten Senden an ServiceDATA'); return true; }
-  if (v !== 'ok' || !d) return false;
-  if (!d.ab) { toast('Bitte den ersten Urlaubstag eintragen', true); return false; }
-  if (d.bis < d.ab) d.bis = d.ab;
-  if (!u) { await ulOp('neu', 'ur-' + uid(), d); toast('Urlaub eingetragen – geht beim nächsten Senden an ServiceDATA'); return true; }
-  const ch = {}; for (const k of ['ab', 'bis', 'notiz']) if ((u[k] || '') !== d[k]) ch[k] = d[k];
-  if (!Object.keys(ch).length) return false;
-  await ulOp('bearbeitet', u.id, ch); toast('Gespeichert – geht beim nächsten Senden an ServiceDATA'); return true;
-}
-document.addEventListener('click', async e => {
-  const r = e.target.closest('[data-ul]'); if (r) { if (await ulEdit(r.dataset.ul)) route(); return; }
-  const n = e.target.closest('[data-ulnew]'); if (n) { if (await ulEdit()) route(); }
-});
-async function renderUrlaub() {
-  await UL_P; await ulOpsPrune();
-  const td = today(); const all = ulAll().filter(u => u.bis >= td);
-  const mine = all.filter(ulMine), team = all.filter(u => !ulMine(u));
-  $('#app').innerHTML = `<div class="top"><div class="top-row"><button class="ibtn" id="uBack" aria-label="Zurück">${IC.back}</button><h1>Urlaub</h1><button class="ibtn" data-ulnew aria-label="Urlaub eintragen" style="margin-left:auto">${IC.plus}</button></div></div>
-    <main>${tdSendBarHTML()}
-      <div class="sec-t">Mein Urlaub</div>
-      ${mine.length ? `<div class="card ul-card">${mine.map(ulRowHTML).join('')}</div>` : `<div class="empty" style="padding:14px">Kein Urlaub eingetragen.</div>`}
-      <button class="btn big" data-ulnew style="margin-top:12px">${IC.plus} Urlaub eintragen</button>
-      <div class="sec-t">Kollegen</div>
-      ${team.length ? `<div class="card ul-card">${team.map(ulRowHTML).join('')}</div>` : `<div class="empty" style="padding:14px">${S.stamm?.urlaub ? 'Kein Urlaub von Kollegen eingetragen.' : 'Urlaub der Kollegen kommt mit den Daten vom PC (Aktualisieren auf der Startseite).'}</div>`}
-      <p class="hint" style="margin:14px 4px">Urlaub kannst du nur für dich selbst eintragen. Er erscheint nach dem Senden für alle im Kalender in ServiceDATA.</p>
-    </main>`;
-  $('#uBack').onclick = () => go('#/');
-  addTabbar('home');
-}
-{
-  const route0 = route;
-  route = async function () { const v = location.hash.slice(2).split('/')[0]; if (v === 'urlaub' && S.user) { closeScanner(); if (LV) { LV.done = null; closeLive(); } document.body.classList.remove('tabpage'); PTR?.abort(); PTR = null; await flushSave(); S.cur = null; return renderUrlaub(); } return route0.apply(this, arguments); };
-  removeEventListener('hashchange', route0); addEventListener('hashchange', () => route());
-  // Startseite: Urlaub im Team (jetzt und nächste 30 Tage)
-  const renderHome1 = renderHome;
-  renderHome = async function () {
-    await renderHome1(); await UL_P; await ulOpsPrune();
-    const main = $('#app > main'); if (!main || location.hash.replace(/^#\/?/, '') !== '') return;
-    const td = today(), lim = (() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })();
-    const list = ulAll().filter(u => u.bis >= td && u.ab <= lim);
-    if (!S.stamm && !UL_OPS.length) return;
-    const html = `<section class="hsec" id="hVac"><div class="hsec-h"><h2>Urlaub</h2><span class="cnt">${list.length}</span><button class="hsec-more" data-go="#/urlaub">Alle</button></div>
-      ${$('#hTasks', main) ? '' : tdSendBarHTML()}${list.length ? `<div class="card ul-card">${list.slice(0, 4).map(ulRowHTML).join('')}${list.length > 4 ? `<button class="td-more" data-go="#/urlaub">+ ${list.length - 4} weitere</button>` : ''}</div>` : `<div class="empty" style="padding:14px">Niemand im Urlaub in den nächsten 30 Tagen.</div>`}
-      <button class="btn slim ul-add" data-ulnew>${VAC_IC} Urlaub eintragen</button></section>`;
-    const anchor = $('#hTasks', main) || $('#hNew', main); if (anchor) anchor.insertAdjacentHTML('afterend', html); else main.insertAdjacentHTML('beforeend', html);
-    $$('#hVac [data-go]', main).forEach(b => b.onclick = () => go(b.dataset.go));
-  };
-}
-Object.assign(EN, { 'Urlaub': 'Vacation', 'Mein Urlaub': 'My vacation', 'Kollegen': 'Colleagues', 'Urlaub eintragen': 'Add vacation', 'Urlaub bearbeiten': 'Edit vacation', 'Erster Tag': 'First day', 'Letzter Tag': 'Last day', 'Notiz (optional)': 'Note (optional)', 'z. B. halber Tag': 'e.g. half day',
-  'Löschen': 'Delete', 'Urlaub löschen?': 'Delete vacation?', 'Urlaub kannst du nur für dich selbst eintragen.': 'You can only add vacation for yourself.', 'Jetzt': 'Now', 'Kein Urlaub eingetragen.': 'No vacation entered.', 'Kein Urlaub von Kollegen eingetragen.': 'No vacation entered by colleagues.',
-  'Urlaub der Kollegen kommt mit den Daten vom PC (Aktualisieren auf der Startseite).': "Colleagues' vacation comes with the data from the PC (Refresh on the home screen).",
-  'Urlaub kannst du nur für dich selbst eintragen. Er erscheint nach dem Senden für alle im Kalender in ServiceDATA.': 'You can only add vacation for yourself. After sending, it appears for everyone in the ServiceDATA calendar.',
-  'Niemand im Urlaub in den nächsten 30 Tagen.': 'Nobody on vacation in the next 30 days.', 'Urlaub gelöscht – geht beim nächsten Senden an ServiceDATA': 'Vacation deleted – goes to ServiceDATA with the next send',
-  'Urlaub eingetragen – geht beim nächsten Senden an ServiceDATA': 'Vacation added – goes to ServiceDATA with the next send', 'Bitte den ersten Urlaubstag eintragen': 'Please enter the first day off', 'Änderungen gesendet ✓': 'Changes sent ✓', 'Tag': 'day', 'Tage': 'days' });
-EN_RX.unshift([/^Du bist in der Zeit eingeplant: (.+)$/, 'You are scheduled during this time: $1'], [/^Für (.+) · Urlaub kannst du nur für dich selbst eintragen\.$/, 'For $1 · you can only add vacation for yourself.'], [/^(\d+) (Tag|Tage)$/, (m, n) => `${n} day${n === '1' ? '' : 's'}`]);
-
+// Urlaub gibt es nur am PC (Mobil 5.4 entfernt) – alte, nie gesendete Urlaubs-Änderungen aufräumen
+kvSet('ulOps', null).catch(() => { });
 Object.assign(EN, { 'Nächster Einsatz': 'Next job', 'Morgen': 'Tomorrow', 'Noch keine Kartenmarkierung': 'No map marker yet', 'Zur Location': 'To the location', 'Zum Flughafen': 'To the airport', 'Die oberen Knöpfe navigieren zum Flughafen.': 'The buttons above navigate to the airport.',
   'Abflugort / Flughafen': 'Departure / airport', 'z. B. Flughafen München (MUC)': 'e.g. Munich Airport (MUC)', 'Abflug': 'Departure',
   'Aufgaben': 'Tasks', 'Meine Aufgaben': 'My tasks', 'Alle': 'All', 'Aufgabe': 'Task', 'Neue Aufgabe': 'New task', 'Was ist zu tun?': 'What needs doing?', 'Notiz': 'Note', 'Priorität': 'Priority', 'Hoch': 'High', 'Mittel': 'Medium', 'Niedrig': 'Low', 'Fällig': 'Due', 'Zuständig': 'Assigned to',
