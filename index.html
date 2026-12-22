@@ -442,15 +442,16 @@ html[data-theme="firma"],html[data-theme="hell"]{--rep:#7b3fc4}
 .tag.stoer{background:rgba(255,107,107,.2);color:var(--red)}
 
 /* ---- Diktat und Karte (Mobil 4.6) ---- */
-.f.has-mic{position:relative}
-.f.has-mic>textarea.inp,.f.has-mic>input.inp{padding-right:52px}
+.mic-wrap{position:relative;display:block}
+.mic-wrap>textarea.inp,.mic-wrap>input.inp{padding-right:52px;width:100%}
+.mic-wrap>textarea.inp{display:block}
 .micbtn{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg2);color:var(--acc);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18);z-index:2}
 .micbtn.in{bottom:8px}
 .micbtn svg{width:19px;height:19px}
 .micbtn.on{background:var(--red);color:#fff;animation:micPulse 1.2s ease-in-out infinite}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(235,0,0,.45)}50%{box-shadow:0 0 0 9px rgba(235,0,0,0)}}
 .inp.dict-on{border-color:var(--red)!important}
-.dict-pill{position:fixed;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%);z-index:95;background:var(--red);color:#fff;font-weight:650;font-size:14px;padding:8px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.dict-pill{position:fixed;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%);z-index:95;background:var(--red);color:#fff;font-weight:650;font-size:14px;padding:8px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;border:0;font-family:inherit;cursor:pointer}
 .dict-pill .dot{width:9px;height:9px;border-radius:50%;background:#fff;animation:micDot 1s infinite}
 @keyframes micDot{50%{opacity:.25}}
 nav.tabbar{grid-template-columns:repeat(5,1fr)}
@@ -672,7 +673,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '5.5';
+const VERSION = '5.6';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -2731,6 +2732,7 @@ async function renderSettings() {
     ${!cloudOn() ? xchgHTML() : ''}
     <div class="card"><h2>Sprache</h2><div class="theme-seg lang-seg" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([k, l]) => `<button data-lang-set="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2>Design</h2>${themeSegHTML()}<p class="hint" style="margin-top:8px">Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.</p></div>
+    <div class="card"><h2>Diktat</h2>${dictSegHTML()}<p class="hint" style="margin-top:8px">Falls der Mikrofon-Knopf keinen Text liefert, „Tastatur-Mikrofon“ wählen: Dann öffnet der Knopf die Tastatur und du diktierst mit dem Mikrofon unten rechts. Das geht auch offline.</p></div>
     <div class="card"><h2>LiveView (Texterkennung)</h2><p class="hint" style="margin-top:-4px" id="sOcrSt">${ocrOk ? '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.' : 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.'}</p>
       ${ocrOk ? '' : `<button class="btn" id="sOcr" style="margin-top:4px">${IC.dl} Jetzt laden</button>`}</div>
     <div class="card"><h2>Speicher</h2><dl class="sum"><dt>Erfassungen</dt><dd>${list.length}</dd><dt>Fotos</dt><dd>${list.reduce((s, e) => s + e.fotos.length, 0)}</dd>${est?.usage != null ? `<dt>Belegt</dt><dd>${(est.usage / 1048576).toFixed(1).replace('.', ',')} MB</dd>` : ''}<dt>Dauerhaft</dt><dd>${persisted ? 'ja' : (standalone() ? 'nein' : 'nein – App auf Home-Bildschirm legen')}</dd></dl>
@@ -3370,7 +3372,7 @@ function ntWire(root) {
     const lbl = () => { b.innerHTML = NT_IC + (LANG === 'en' ? 'Translate' : 'Übersetzen'); };
     lbl(); bar.appendChild(b);
     const sync = () => { bar.hidden = !val().trim(); };
-    if (isTa) { el.addEventListener('input', () => { sync(); bar.querySelector('.nt-out')?.remove(); }); el.parentElement.appendChild(bar); } else el.after(bar);
+    if (isTa) { el.addEventListener('input', () => { sync(); bar.querySelector('.nt-out')?.remove(); }); (el.closest('.mic-wrap') || el).parentElement.appendChild(bar); } else el.after(bar);
     sync();
     b.onclick = async () => {
       let o = bar.querySelector('.nt-out'); if (o) { o.remove(); return; }
@@ -3412,11 +3414,18 @@ const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
 let DIC = null;
 const dictMode = () => { try { return localStorage.getItem('servicedata.diktat') || 'auto'; } catch { return 'auto'; } };
 const dictSetMode = m => { try { localStorage.setItem('servicedata.diktat', m); } catch { } };
+// Mobil 5.6: Mikrofon sitzt in einem eigenen Rahmen nur um das Textfeld – vorher hing es am ganzen Feld-Block
+// und rutschte nach unten, sobald darunter z. B. „Übersetzen“ erschien.
+function dictWrap(el, b) {
+  let w = el.parentElement;
+  if (!w.classList.contains('mic-wrap')) { w = document.createElement('span'); w.className = 'mic-wrap'; el.before(w); w.append(el); }
+  w.append(b);
+}
 function dictAttach() {
   for (const el of $$('#app textarea.inp:not([data-nodict]), #app input.inp[data-dict]')) {
     if (el.nextElementSibling?.classList.contains('micbtn')) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn' + (el.tagName === 'INPUT' ? ' in' : ''); b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic;
-    el.after(b); el.parentElement.classList.add('has-mic');
+    dictWrap(el, b);
     // pointerdown statt click: das Feld verliert so nicht vorher den Fokus (Tastatur bleibt offen)
     b.addEventListener('pointerdown', ev => ev.preventDefault());
     b.addEventListener('click', () => dictToggle(el, b));
@@ -3438,44 +3447,93 @@ function dictKeyboard(el, why) {
     : 'Tippe auf das Mikrofon unten auf der Tastatur (neben der Leertaste) und sprich einfach los.';
   toast(msg, false, 6000);
 }
+// Mobil 5.6: Diktat robuster. Auf dem iPhone liefert die Spracherkennung in der Home-Bildschirm-App oft
+// gar nichts und meldet auch kein Ende – dann blieb der Knopf rot und ließ sich nicht beenden.
+// Jetzt: Beenden geht immer (Knopf, roter Hinweis oben, Tippen außerhalb, Seitenwechsel), Zwischentext
+// bleibt stehen, Wächter: kommt nach dem Start kein Ton/Text, wird abgebrochen und das Tastatur-Mikrofon
+// angeboten; nach zwei Fehlversuchen nutzt die App automatisch das Tastatur-Diktat (Einstellungen › Diktat).
+const DICT_FAIL = 'servicedata.diktatFehler';
+const dictFails = () => { try { return +(localStorage.getItem(DICT_FAIL) || 0); } catch { return 0; } };
+const dictSetFails = n => { try { localStorage.setItem(DICT_FAIL, String(n)); } catch { } };
 function dictStop(ended) {
   const D = DIC; if (!D) return; DIC = null;
+  clearTimeout(D.t1); clearTimeout(D.t2); clearTimeout(D.t3);
   D.b.classList.remove('on'); D.el.classList.remove('dict-on'); $('.dict-pill')?.remove();
-  if (!ended) { try { D.r.stop(); } catch { } }
+  document.removeEventListener('pointerdown', D.outside, true);
+  if (!ended) {
+    try { D.r.stop(); } catch { }
+    // Safari beendet manchmal nicht: nach kurzer Zeit hart abbrechen
+    setTimeout(() => { try { D.r.abort(); } catch { } }, 1200);
+  }
+  D.r.onresult = D.r.onerror = D.r.onend = D.r.onaudiostart = D.r.onspeechstart = null;
+  D.el.dispatchEvent(new Event('input', { bubbles: true }));
   D.el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function dictFail(el, why) {
+  const n = dictFails() + 1; dictSetFails(n);
+  if (n >= 2) {
+    dictSetMode('tastatur');
+    toast('Die Spracherkennung der App funktioniert auf diesem iPhone nicht. Ab jetzt öffnet der Knopf das Tastatur-Mikrofon (ändern unter Einstellungen › Diktat).', false, 8000);
+    try { el.focus(); } catch { }
+    return;
+  }
+  dictKeyboard(el, why);
 }
 function dictToggle(el, b) {
   if (DIC) { const same = DIC.el === el; dictStop(); if (same) return; }
   if (!SRC || dictMode() === 'tastatur') return dictKeyboard(el);
   let r; try { r = new SRC(); } catch { return dictKeyboard(el); }
-  r.lang = LANG === 'en' ? 'en-GB' : 'de-DE'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  // iOS: „continuous“ liefert in Safari oft keine Ergebnisse – dort ein Satz pro Antippen
+  r.lang = LANG === 'en' ? 'en-GB' : 'de-DE'; r.continuous = !isIOS; r.interimResults = true; r.maxAlternatives = 1;
   const s0 = el.selectionStart ?? el.value.length, s1 = el.selectionEnd ?? s0;
   const before = el.value.slice(0, s0), after = el.value.slice(s1);
-  const D = DIC = { r, el, b, got: false };
-  r.onresult = ev => {
-    if (DIC !== D) return; D.got = true;
-    let parts = []; for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript.trim());
-    // Safari liefert manchmal jedes Teilergebnis noch einmal komplett im nächsten: dann nur das längste behalten
-    parts = parts.filter((p, i) => p && !(parts[i + 1] || '').startsWith(p));
-    const txt = dictClean(parts.join(' '));
+  const D = DIC = { r, el, b, got: false, audio: false };
+  const write = txt => {
     const pre = before && !/\s$/.test(before) && txt && !/^[\n,.?:]/.test(txt) ? before + ' ' : before;
     const post = after && !/^\s/.test(after) ? ' ' + after : after;
     el.value = pre + txt + post; const c = (pre + txt).length; try { el.setSelectionRange(c, c); } catch { }
     el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  r.onaudiostart = r.onspeechstart = () => { if (DIC === D) { D.audio = true; clearTimeout(D.t1); } };
+  r.onresult = ev => {
+    if (DIC !== D) return;
+    if (!D.got) { D.got = true; dictSetFails(0); }
+    clearTimeout(D.t1); clearTimeout(D.t2);
+    let parts = []; for (let i = 0; i < ev.results.length; i++) parts.push((ev.results[i][0]?.transcript || '').trim());
+    // Safari liefert manchmal jedes Teilergebnis noch einmal komplett im nächsten: dann nur das längste behalten
+    parts = parts.filter((p, i) => p && !(parts[i + 1] || '').startsWith(p));
+    write(dictClean(parts.join(' ')));
   };
   r.onerror = ev => {
     if (DIC !== D) return; const c = ev.error; dictStop(true);
     if (c === 'service-not-allowed') { dictSetMode('tastatur'); dictKeyboard(el); }
     else if (c === 'not-allowed') toast('Kein Zugriff aufs Mikrofon. Erlaube es in den iPhone-Einstellungen oder nutze das Mikrofon der Tastatur.', true, 6000);
     else if (c === 'network') dictKeyboard(el, 'network');
-    else if (c === 'no-speech') toast('Nichts gehört – tippe nochmal aufs Mikrofon.');
-    else if (c !== 'aborted') dictKeyboard(el);
+    else if (c === 'no-speech') { if (D.audio) toast('Nichts gehört – tippe nochmal aufs Mikrofon.'); else dictFail(el); }
+    else if (c !== 'aborted') dictFail(el);
   };
   r.onend = () => { if (DIC === D) dictStop(true); };
   try { r.start(); } catch { DIC = null; return dictKeyboard(el); }
+  // Wächter: kein Mikrofon-Ton nach 5 s bzw. kein Text nach 12 s → abbrechen und Tastatur-Diktat anbieten
+  D.t1 = setTimeout(() => { if (DIC === D && !D.audio && !D.got) { dictStop(); dictFail(el); } }, 5000);
+  D.t2 = setTimeout(() => { if (DIC === D && !D.got) { dictStop(); dictFail(el); } }, 12000);
+  D.t3 = setTimeout(() => { if (DIC === D) dictStop(); }, 120000);
+  // Tippen irgendwo anders (außer Knopf, Feld und Hinweis) beendet das Diktat
+  D.outside = ev => { if (DIC !== D) return; const t = ev.target; if (t === b || b.contains(t) || t === el || t.closest?.('.dict-pill')) return; dictStop(); };
+  document.addEventListener('pointerdown', D.outside, true);
   b.classList.add('on'); el.classList.add('dict-on');
-  const p = document.createElement('div'); p.className = 'dict-pill'; p.innerHTML = `<span class="dot"></span><span>Hört zu … zum Beenden aufs Mikrofon tippen</span>`; document.body.append(p);
+  const p = document.createElement('button'); p.type = 'button'; p.className = 'dict-pill'; p.innerHTML = `<span class="dot"></span><span>Hört zu … zum Beenden hier tippen</span>`;
+  p.addEventListener('pointerdown', ev => ev.preventDefault());
+  p.addEventListener('click', () => dictStop());
+  document.body.append(p);
 }
+const dictSegHTML = () => `<div class="seg" id="dictSeg"><button data-dm="auto" class="${dictMode() !== 'tastatur' ? 'on' : ''}">Spracherkennung der App</button><button data-dm="tastatur" class="${dictMode() === 'tastatur' ? 'on' : ''}">Tastatur-Mikrofon</button></div>`;
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-dm]'); if (!x) return;
+  dictSetMode(x.dataset.dm); dictSetFails(0);
+  $$('[data-dm]').forEach(y => y.classList.toggle('on', y === x));
+  toast(x.dataset.dm === 'tastatur' ? 'Der Mikrofon-Knopf öffnet jetzt die Tastatur – dort auf das Mikrofon tippen' : 'Der Mikrofon-Knopf nutzt wieder die Spracherkennung der App');
+});
 
 /* ---------------- Karte der Locations (Mobil 4.6) ----------------
    Leaflet (karte/leaflet.js) mit OpenStreetMap-Kacheln. Angesehene Kacheln speichert der Service Worker
@@ -3873,7 +3931,7 @@ async function tdEdit(id) {
   if (!Object.keys(ch).length) return false;
   await tdOp('bearbeitet', t.id, ch); toast('Gespeichert – geht beim nächsten Senden an ServiceDATA'); return true;
 }
-function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; el.after(b); el.parentElement.classList.add('has-mic'); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
+function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; dictWrap(el, b); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
 async function tdBuildFile() {
   await TD_P;
   const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS };
@@ -3963,6 +4021,10 @@ EN_RX.unshift([/^(\d+) Änderung(en)? noch nicht an ServiceDATA gesendet$/, (m, 
   [/^Überfällig · (.+)$/, 'Overdue · $1'], [/^Fällig (.+)$/, 'Due $1'], [/^Erstellt von (.+)$/, 'Created by $1'], [/^Abflug: (.+)$/, 'Departure: $1']);
 
 // Englisch für Diktat und Karte (Mobil 4.6)
+Object.assign(EN, { 'Hört zu … zum Beenden hier tippen': 'Listening … tap here to stop', 'Diktat': 'Dictation', 'Spracherkennung der App': 'App speech recognition', 'Tastatur-Mikrofon': 'Keyboard microphone',
+  'Falls der Mikrofon-Knopf keinen Text liefert, „Tastatur-Mikrofon“ wählen: Dann öffnet der Knopf die Tastatur und du diktierst mit dem Mikrofon unten rechts. Das geht auch offline.': 'If the microphone button gives no text, choose “Keyboard microphone”: the button then opens the keyboard and you dictate with its microphone key. This also works offline.',
+  'Die Spracherkennung der App funktioniert auf diesem iPhone nicht. Ab jetzt öffnet der Knopf das Tastatur-Mikrofon (ändern unter Einstellungen › Diktat).': 'The app speech recognition does not work on this iPhone. From now on the button opens the keyboard microphone (change under Settings › Dictation).',
+  'Der Mikrofon-Knopf öffnet jetzt die Tastatur – dort auf das Mikrofon tippen': 'The microphone button now opens the keyboard – tap its microphone key', 'Der Mikrofon-Knopf nutzt wieder die Spracherkennung der App': 'The microphone button uses the app speech recognition again' });
 Object.assign(EN, { 'Diktieren': 'Dictate', 'Tipp: Mikrofon-Knopf zum Diktieren': 'Tip: microphone button to dictate', 'Hört zu … zum Beenden aufs Mikrofon tippen': 'Listening … tap the microphone to stop',
   'Die Spracherkennung braucht Internet. Tippe auf das Mikrofon unten auf der Tastatur – das diktiert auch offline.': 'Speech recognition needs internet. Tap the microphone at the bottom of the keyboard – it also dictates offline.',
   'Tippe auf das Mikrofon unten auf der Tastatur (neben der Leertaste) und sprich einfach los.': 'Tap the microphone at the bottom of the keyboard (next to the space bar) and just start talking.',
