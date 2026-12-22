@@ -442,8 +442,9 @@ html[data-theme="firma"],html[data-theme="hell"]{--rep:#7b3fc4}
 .tag.stoer{background:rgba(255,107,107,.2);color:var(--red)}
 
 /* ---- Diktat und Karte (Mobil 4.6) ---- */
-.f.has-mic{position:relative}
-.f.has-mic>textarea.inp,.f.has-mic>input.inp{padding-right:52px}
+.mic-wrap{position:relative;display:block}
+.mic-wrap>textarea.inp,.mic-wrap>input.inp{padding-right:52px;width:100%}
+.mic-wrap>textarea.inp{display:block}
 .micbtn{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg2);color:var(--acc);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18);z-index:2}
 .micbtn.in{bottom:8px}
 .micbtn svg{width:19px;height:19px}
@@ -3371,7 +3372,7 @@ function ntWire(root) {
     const lbl = () => { b.innerHTML = NT_IC + (LANG === 'en' ? 'Translate' : 'Übersetzen'); };
     lbl(); bar.appendChild(b);
     const sync = () => { bar.hidden = !val().trim(); };
-    if (isTa) { el.addEventListener('input', () => { sync(); bar.querySelector('.nt-out')?.remove(); }); el.parentElement.appendChild(bar); } else el.after(bar);
+    if (isTa) { el.addEventListener('input', () => { sync(); bar.querySelector('.nt-out')?.remove(); }); (el.closest('.mic-wrap') || el).parentElement.appendChild(bar); } else el.after(bar);
     sync();
     b.onclick = async () => {
       let o = bar.querySelector('.nt-out'); if (o) { o.remove(); return; }
@@ -3413,11 +3414,18 @@ const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
 let DIC = null;
 const dictMode = () => { try { return localStorage.getItem('servicedata.diktat') || 'auto'; } catch { return 'auto'; } };
 const dictSetMode = m => { try { localStorage.setItem('servicedata.diktat', m); } catch { } };
+// Mobil 5.6: Mikrofon sitzt in einem eigenen Rahmen nur um das Textfeld – vorher hing es am ganzen Feld-Block
+// und rutschte nach unten, sobald darunter z. B. „Übersetzen“ erschien.
+function dictWrap(el, b) {
+  let w = el.parentElement;
+  if (!w.classList.contains('mic-wrap')) { w = document.createElement('span'); w.className = 'mic-wrap'; el.before(w); w.append(el); }
+  w.append(b);
+}
 function dictAttach() {
   for (const el of $$('#app textarea.inp:not([data-nodict]), #app input.inp[data-dict]')) {
     if (el.nextElementSibling?.classList.contains('micbtn')) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn' + (el.tagName === 'INPUT' ? ' in' : ''); b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic;
-    el.after(b); el.parentElement.classList.add('has-mic');
+    dictWrap(el, b);
     // pointerdown statt click: das Feld verliert so nicht vorher den Fokus (Tastatur bleibt offen)
     b.addEventListener('pointerdown', ev => ev.preventDefault());
     b.addEventListener('click', () => dictToggle(el, b));
@@ -3923,7 +3931,7 @@ async function tdEdit(id) {
   if (!Object.keys(ch).length) return false;
   await tdOp('bearbeitet', t.id, ch); toast('Gespeichert – geht beim nächsten Senden an ServiceDATA'); return true;
 }
-function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; el.after(b); el.parentElement.classList.add('has-mic'); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
+function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; dictWrap(el, b); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
 async function tdBuildFile() {
   await TD_P;
   const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS };
