@@ -673,7 +673,7 @@ body.tabpage .top h1{padding-left:6px}
    - Spätere Stufe 2 (Microsoft-Graph-Abgleich): nur die Funktion send() bzw.
      ein Transport-Modul TRANSPORT ergänzen; Datenformat bleibt gleich.
    ========================================================================= */
-const VERSION = '5.6';
+const VERSION = '5.7';
 const FORMAT = 'servicedata-mobil';
 const FORMAT_VER = 1;
 const STAMM_FORMAT = 'servicedata-mobil-daten';
@@ -1264,7 +1264,7 @@ async function renderErf(step) {
     body = `<div class="card"><h2>Status</h2><div class="seg" id="stSeg">${Object.entries(STATUS).map(([k, l]) => `<button data-st="${k}" class="st-${k} ${d.status === k ? 'on' : ''}">${k === 'installiert' && isRep(d) ? 'Erledigt' : l}</button>`).join('')}</div>
       <div class="f" id="stoerBox" style="margin-top:12px;${d.status === 'stoerung' ? '' : 'display:none'}"><label>Was ist das Problem?</label><textarea class="inp" data-k="stoerungText" rows="3"></textarea></div>
       <div class="tgl"><span>Noch in Bearbeitung</span><label class="sw"><input type="checkbox" data-k="inBearbeitung"><span></span></label></div></div>
-      <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder="Tipp: Mikrofon-Knopf zum Diktieren"></textarea></div>
+      <div class="card"><div class="f"><label>Notizen</label><textarea class="inp" data-k="notizen" placeholder=""></textarea></div>
       <div class="f"><label>Einstellungen</label><textarea class="inp" data-k="einstellungen" placeholder="z. B. Denomination, Limits, Konfiguration"></textarea></div></div>
       <div class="card"><h2>Zusammenfassung</h2><dl class="sum"><dt>Einsatzart</dt><dd>${esc(artLabel(artOfE(d)))}</dd><dt>Kategorie</dt><dd>${esc(katLabel(katOf(d)))}</dd>${isRep(d) && d.repFehler ? `<dt>Fehlerbild</dt><dd>${esc(d.repFehler.split('\n')[0])}</dd>` : ''}${isRep(d) && (d.ersatzteile || []).length ? `<dt>Ersatzteile</dt><dd>${d.ersatzteile.length}</dd>` : ''}<dt>Location</dt><dd>${esc(d.ort || '–')}</dd><dt>Datum</dt><dd>${esc(fmtDate(d.datum))}</dd>${d.bank ? `<dt>Bank</dt><dd>${esc(d.bank)}</dd>` : ''}<dt>Maschinen</dt><dd>${d.geraete.length}</dd>${katOf(d) === 'magie' ? ((d.jpc || []).length ? `<dt>Jackpotcontroller</dt><dd>${d.jpc.length}</dd>` : '') : ((d.progs || []).length ? `<dt>Progressives</dt><dd>${d.progs.length}</dd>` : '')}<dt>Fotos</dt><dd>${e.fotos.length}</dd><dt>Kontakte</dt><dd>${d.kontakte.filter(k => k.name).length}</dd>${nPl ? `<dt>Aufstellplan</dt><dd>${nPl - unPl} von ${nPl} Maschinen</dd>` : ''}</dl>
       ${nPl - unPl && !isRep(d) ? `<button class="plan-prev" data-goto="plan" aria-label="Aufstellplan bearbeiten">${planStaticSVG(d, 200)}</button>` : ''}
@@ -2732,7 +2732,6 @@ async function renderSettings() {
     ${!cloudOn() ? xchgHTML() : ''}
     <div class="card"><h2>Sprache</h2><div class="theme-seg lang-seg" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([k, l]) => `<button data-lang-set="${k}" class="${LANG === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="card"><h2>Design</h2>${themeSegHTML()}<p class="hint" style="margin-top:8px">Wie in ServiceDATA am PC. Gilt nur für dieses iPhone.</p></div>
-    <div class="card"><h2>Diktat</h2>${dictSegHTML()}<p class="hint" style="margin-top:8px">Falls der Mikrofon-Knopf keinen Text liefert, „Tastatur-Mikrofon“ wählen: Dann öffnet der Knopf die Tastatur und du diktierst mit dem Mikrofon unten rechts. Das geht auch offline.</p></div>
     <div class="card"><h2>LiveView (Texterkennung)</h2><p class="hint" style="margin-top:-4px" id="sOcrSt">${ocrOk ? '✓ Offline bereit. Typenschilder werden direkt auf dem iPhone gelesen, ohne Internet.' : 'Wird einmalig geladen (ca. 25 MB), danach funktioniert die LiveView auch ohne Internet. Am besten im WLAN.'}</p>
       ${ocrOk ? '' : `<button class="btn" id="sOcr" style="margin-top:4px">${IC.dl} Jetzt laden</button>`}</div>
     <div class="card"><h2>Speicher</h2><dl class="sum"><dt>Erfassungen</dt><dd>${list.length}</dd><dt>Fotos</dt><dd>${list.reduce((s, e) => s + e.fotos.length, 0)}</dd>${est?.usage != null ? `<dt>Belegt</dt><dd>${(est.usage / 1048576).toFixed(1).replace('.', ',')} MB</dd>` : ''}<dt>Dauerhaft</dt><dd>${persisted ? 'ja' : (standalone() ? 'nein' : 'nein – App auf Home-Bildschirm legen')}</dd></dl>
@@ -3421,7 +3420,9 @@ function dictWrap(el, b) {
   if (!w.classList.contains('mic-wrap')) { w = document.createElement('span'); w.className = 'mic-wrap'; el.before(w); w.append(el); }
   w.append(b);
 }
+const DICT_ON = false; // Mobil 5.7: eigener Mikrofon-Knopf aus – das iPhone-Tastatur-Mikrofon reicht
 function dictAttach() {
+  if (!DICT_ON) return;
   for (const el of $$('#app textarea.inp:not([data-nodict]), #app input.inp[data-dict]')) {
     if (el.nextElementSibling?.classList.contains('micbtn')) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn' + (el.tagName === 'INPUT' ? ' in' : ''); b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic;
@@ -3931,7 +3932,7 @@ async function tdEdit(id) {
   if (!Object.keys(ch).length) return false;
   await tdOp('bearbeitet', t.id, ch); toast('Gespeichert – geht beim nächsten Senden an ServiceDATA'); return true;
 }
-function dictAttachIn(root) { for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; dictWrap(el, b); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
+function dictAttachIn(root) { if (!DICT_ON) return; for (const el of $$('textarea.inp:not([data-nodict])', root)) { if (el.nextElementSibling?.classList.contains('micbtn')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'micbtn'; b.setAttribute('aria-label', 'Diktieren'); b.innerHTML = IC.mic; dictWrap(el, b); b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('click', () => dictToggle(el, b)); } }
 async function tdBuildFile() {
   await TD_P;
   const out = { format: 'servicedata-mobil-aufgaben', version: 1, app: 'ServiceDATA Mobil ' + VERSION, von: S.user, exportiertAm: new Date().toISOString(), ops: TD_OPS };
